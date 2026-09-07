@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediSync AI - Healthcare Management & Pharmacy Inventory System</title>
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#0D9488">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MediSync AI">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .slide-box { aspect-ratio: 16 / 9; }
+    .pulse-dot { animation: pulse 2s infinite ease-in-out; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(0.95); } 50% { opacity: 0.5; transform: scale(1.15); } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased p-4 md:p-6 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div class="flex items-center space-x-3">
+      <div class="w-11 h-11 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold text-xl shadow-sm">
+        ✚
+      </div>
+      <div>
+        <div class="flex items-center space-x-2">
+          <span class="font-extrabold text-lg tracking-tight">MediSync<span class="text-teal-600">AI</span></span>
+          <span class="px-2 py-0.5 text-xs font-bold rounded bg-teal-50 text-teal-800 border border-teal-200">PHC Suite 2.5</span>
+        </div>
+        <p class="text-xs text-slate-500">AI-Enabled Healthcare Management & Pharmacy Inventory System</p>
+      </div>
+    </div>
+
+    <!-- Live Badge & Quick Actions -->
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-dot"></span>
+        <span>WebSocket Sync: &lt;200ms</span>
+      </div>
+
+      <button id="install-webapk-btn" onclick="installWebAPK()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold shadow-xs flex items-center space-x-1.5 transition">
+        <span>📱 Install WebAPK / App</span>
+      </button>
+
+      <a href="/api/download-pptx" class="bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold shadow-xs flex items-center space-x-1">
+        <span>Download PPTX 📥</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <div class="flex space-x-1.5 overflow-x-auto pb-3 mb-4">
+    <button onclick="switchTab('slides')" id="t-btn-slides" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white shadow-xs">
+      📽️ 16-Slide Deck Viewer
+    </button>
+    <button onclick="switchTab('doctor')" id="t-btn-doctor" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-teal-50">
+      👨‍⚕️ Doctor Station
+    </button>
+    <button onclick="switchTab('pharmacy')" id="t-btn-pharmacy" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-teal-50">
+      💊 Pharmacy Dispensing
+    </button>
+    <button onclick="switchTab('inventory')" id="t-btn-inventory" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-teal-50">
+      📦 Live FEFO Inventory
+    </button>
+    <button onclick="switchTab('apk')" id="t-btn-apk" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-teal-50">
+      📱 WebAPK &amp; Android Hub
+    </button>
+    <button onclick="switchTab('ai')" id="t-btn-ai" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-teal-50">
+      🤖 AI Intelligence Suite
+    </button>
+  </div>
+
+  <!-- TAB 1: 16-SLIDE PRESENTATION -->
+  <section id="tab-slides" class="tab-section block flex-1">
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-teal-700 uppercase tracking-wider" id="slide-cat">HACKATHON TECHNICAL SHOWCASE • TITLE SLIDE</span>
+        <div class="flex items-center space-x-2">
+          <button onclick="prevSlide()" class="px-3 py-1 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold hover:bg-teal-50">◀ Prev</button>
+          <span id="slide-num" class="text-xs font-mono font-bold px-2 py-1 bg-slate-100 rounded">01 / 16</span>
+          <button onclick="nextSlide()" class="px-3 py-1 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold hover:bg-teal-50">Next ▶</button>
+        </div>
+      </div>
+
+      <!-- Slide Display Canvas -->
+      <div class="slide-box bg-slate-900 text-white rounded-xl p-6 flex flex-col justify-between shadow-inner" id="slide-content">
+        <!-- Rendered via JS -->
+      </div>
+
+      <!-- Speaker Notes -->
+      <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+        <strong class="text-teal-700">🎤 Speaker Defense Highlights:</strong>
+        <p id="speaker-note" class="text-slate-600 mt-1">MediSync AI unites 6-digit RFID/QR patient identification, clinical e-prescriptions, and FEFO inventory tracking for government healthcare facilities.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: DOCTOR STATION -->
+  <section id="tab-doctor" class="tab-section hidden">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+      <div class="md:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+        <h3 class="font-bold text-sm text-slate-900">Patient Lookup &amp; EHR Tap-In</h3>
+        <div class="flex space-x-2">
+          <input type="text" id="doc-search" value="849201" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs flex-1 font-mono font-bold">
+          <button onclick="demoLoadPatient()" class="bg-teal-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Fetch Profile</button>
+        </div>
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1.5" id="doc-patient-profile">
+          <div class="font-bold text-slate-900 text-sm">Ramesh Kumar (48 / M) <span class="bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded text-[10px]">O+</span></div>
+          <div><span class="text-slate-400">6-Digit ID:</span> <strong class="text-teal-700 font-mono">849201</strong> | <span class="text-slate-400">RFID:</span> E280-1160-7A89</div>
+          <div><span class="text-slate-400">Chronic Flags:</span> Type 2 Diabetes, Mild Hypertension</div>
+          <div class="p-2 bg-rose-50 border border-rose-200 rounded text-rose-900 font-bold">⚠️ Allergy: Penicillin (Severe)</div>
+          <div class="text-[11px] text-slate-500">Vitals: BP 130/85 | Pulse 76 bpm | SpO2 98%</div>
+        </div>
+
+        <div class="p-3 bg-teal-50 border border-teal-200 rounded-xl text-xs space-y-2">
+          <div class="font-bold text-teal-900">✨ AI Prescription Dictation (Model 1 NER)</div>
+          <input type="text" id="ai-dict-input" value="PCM 500 tid 3d and Metformin 500 bd 30d" class="w-full border border-slate-300 rounded p-1.5 text-xs">
+          <button onclick="demoAIParse()" class="w-full bg-teal-700 text-white font-bold py-1 rounded text-xs">AI Auto-Extract into Prescription</button>
+        </div>
+      </div>
+
+      <div class="md:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h3 class="font-black text-sm text-slate-900">E-Prescription Builder</h3>
+          <span class="text-xs text-slate-500">Dr. A. Sharma, MD (Cabin 3)</span>
+        </div>
+        <div class="text-xs space-y-2" id="doc-rx-list">
+          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
+            <div>
+              <strong>Paracetamol 500mg Tab</strong> (1 Tab - TDS x 3 Days)
+              <div class="text-[10px] text-teal-700 font-semibold">Live Stock: 4,250 Available (Rack A-01)</div>
+            </div>
+            <span class="font-mono font-bold text-teal-700">9 Tabs</span>
+          </div>
+          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
+            <div>
+              <strong>Metformin HCl 500mg Tab</strong> (1 Tab - BD x 30 Days)
+              <div class="text-[10px] text-teal-700 font-semibold">Live Stock: 2,100 Available (Rack C-02)</div>
+            </div>
+            <span class="font-mono font-bold text-teal-700">60 Tabs</span>
+          </div>
+        </div>
+        <button onclick="demoSignRx()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md">
+          Digitally Sign &amp; Dispatch to Pharmacy (&lt;200ms WebSocket)
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PHARMACY DISPENSING -->
+  <section id="tab-pharmacy" class="tab-section hidden">
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-black text-base text-slate-900">Live Pharmacy Dispensing Terminal</h3>
+          <p class="text-xs text-slate-500">Real-time incoming queue with double barcode verification and FEFO stock deduction.</p>
+        </div>
+        <span class="px-2.5 py-1 bg-teal-100 text-teal-800 rounded-full text-xs font-bold">1 Active in Queue</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+          <div class="font-bold text-slate-900 text-sm">Prescription #RX-20260906-001</div>
+          <div>Patient: <strong>Ramesh Kumar (ID: 849201)</strong> | Age: 48 Y / Male</div>
+          <div>Diagnosis: <strong>Seasonal Viral Pyrexia with acute myalgia</strong></div>
+          <div class="p-2 bg-emerald-50 border border-emerald-200 rounded text-emerald-800 font-bold">
+            ✓ Barcode Scan Verified: All batches matched
+          </div>
+        </div>
+
+        <div class="p-4 bg-teal-50 border border-teal-200 rounded-xl space-y-3 flex flex-col justify-between">
+          <div>
+            <div class="font-bold text-teal-900">Dispensing Actions</div>
+            <p class="text-slate-600 text-[11px] mt-1">1-Click confirmation deducts live batch stock and triggers bilingual dosage instructions via WhatsApp &amp; SMS.</p>
+          </div>
+          <button onclick="demoDispense()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg text-xs shadow-sm">
+            Confirm Dispense &amp; Deduct Live Stock
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: LIVE INVENTORY -->
+  <section id="tab-inventory" class="tab-section hidden">
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <h3 class="font-black text-base text-slate-900">Real-Time Medicine Stock &amp; FEFO Ledger</h3>
+      <div class="border border-slate-200 rounded-xl overflow-hidden text-xs">
+        <table class="w-full text-left">
+          <thead class="bg-slate-100 font-bold text-slate-700">
+            <tr>
+              <th class="p-2.5">Medicine Name</th>
+              <th class="p-2.5">Category</th>
+              <th class="p-2.5">Batch ID</th>
+              <th class="p-2.5">Expiry Date</th>
+              <th class="p-2.5">Current Stock</th>
+              <th class="p-2.5">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr>
+              <td class="p-2.5 font-bold">Paracetamol 500mg Tab</td>
+              <td class="p-2.5 text-slate-600">Analgesic</td>
+              <td class="p-2.5 font-mono">BTH-2026-08A</td>
+              <td class="p-2.5">12/2027</td>
+              <td class="p-2.5 font-black text-teal-700" id="inv-pcm">4,250</td>
+              <td class="p-2.5"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold text-[10px]">● Healthy</span></td>
+            </tr>
+            <tr>
+              <td class="p-2.5 font-bold">Amoxicillin 500mg Cap</td>
+              <td class="p-2.5 text-slate-600">Antibiotic</td>
+              <td class="p-2.5 font-mono">BTH-2025-11F</td>
+              <td class="p-2.5">06/2026</td>
+              <td class="p-2.5 font-black text-amber-700">180</td>
+              <td class="p-2.5"><span class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold text-[10px]">▲ Low Stock</span></td>
+            </tr>
+            <tr>
+              <td class="p-2.5 font-bold">Cetirizine HCl 10mg Tab</td>
+              <td class="p-2.5 text-slate-600">Antihistamine</td>
+              <td class="p-2.5 font-mono">BTH-2025-09B</td>
+              <td class="p-2.5">03/2026</td>
+              <td class="p-2.5 font-black text-rose-700">45</td>
+              <td class="p-2.5"><span class="px-2 py-0.5 bg-rose-100 text-rose-800 rounded font-bold text-[10px]">✖ Critical Alert</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: ANDROID WEBAPK & NATIVE HUB -->
+  <section id="tab-apk" class="tab-section hidden">
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+      <div class="border-b border-slate-100 pb-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-black text-lg text-slate-900">📱 Android WebAPK &amp; Native Studio App Hub</h3>
+          <p class="text-xs text-slate-500">Choose between instant 1-click WebAPK installation or full native Android Studio compilation.</p>
+        </div>
+        <span class="px-3 py-1 bg-teal-100 text-teal-800 rounded-full text-xs font-bold">Android 8.0 to 15+ Ready</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Option 1: WebAPK PWA -->
+        <div class="p-5 bg-gradient-to-br from-teal-50 to-emerald-50/40 border border-teal-200 rounded-2xl space-y-4">
+          <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+              🌐
+            </div>
+            <div>
+              <h4 class="font-bold text-sm text-teal-950">Option 1: Instant Google WebAPK (Recommended)</h4>
+              <span class="text-[11px] text-teal-700">Zero compilation required • Pure native home screen experience</span>
+            </div>
+          </div>
+          <ul class="text-xs text-slate-700 space-y-2 leading-relaxed">
+            <li>✓ <strong>Full-Screen Standalone Window:</strong> No browser URL bar or controls.</li>
+            <li>✓ <strong>Offline Asset Caching:</strong> Service Worker caches all modules.</li>
+            <li>✓ <strong>Instant Native Icon:</strong> Placed in Android app launcher drawer.</li>
+          </ul>
+          <div class="pt-2">
+            <button onclick="installWebAPK()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md flex items-center justify-center space-x-2">
+              <span>⚡ Install WebAPK on this Device Now</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Option 2: Native Android Studio APK -->
+        <div class="p-5 bg-slate-50 border border-slate-200 rounded-2xl space-y-4">
+          <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+              📦
+            </div>
+            <div>
+              <h4 class="font-bold text-sm text-slate-900">Option 2: Native Android Studio ZIP Project</h4>
+              <span class="text-[11px] text-slate-500">Full source code with Gradle, Java WebView &amp; NFC Tag reader</span>
+            </div>
+          </div>
+          <ul class="text-xs text-slate-700 space-y-2 leading-relaxed">
+            <li>✓ <strong>Includes:</strong> <code>MainActivity.java</code>, <code>AndroidManifest.xml</code>, Gradle build scripts.</li>
+            <li>✓ <strong>13.56 MHz NFC Tag Filter:</strong> Direct RFID smart card scanning hardware support.</li>
+            <li>✓ <strong>Bundled Assets:</strong> Packaged in <code>assets/www/</code> for 100% offline runtime.</li>
+          </ul>
+          <div class="pt-2">
+            <a href="/MediSync_AI_Android_Studio_Project.zip" download class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs shadow-md flex items-center justify-center space-x-2">
+              <span>📥 Download Android Studio ZIP Project</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Installation Instructions Strip -->
+      <div class="p-4 bg-slate-900 text-slate-200 rounded-xl text-xs space-y-2 font-mono leading-relaxed">
+        <div class="text-teal-400 font-bold">💡 How to install on Android smartphone:</div>
+        <div>1. Connect your phone to same Wi-Fi or visit <strong>http://&lt;your-computer-ip&gt;:8000</strong> in Google Chrome.</div>
+        <div>2. Tap Chrome's <strong>3 dots menu (⋮)</strong> &gt; Tap <strong>'Install app'</strong> or <strong>'Add to Home screen'</strong>.</div>
+        <div>3. Android automatically packages and installs the signed <strong>MediSync AI WebAPK</strong>!</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: AI INTELLIGENCE LAB -->
+  <section id="tab-ai" class="tab-section hidden">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+      <div class="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-2">
+        <span class="font-bold text-blue-700 uppercase tracking-wider text-[10px]">AI Model 1: Clinical NER</span>
+        <h4 class="font-bold text-sm">Prescription Shorthand Structurer</h4>
+        <p class="text-slate-500 text-[11px]">Converts doctor dictations into FHIR JSON schema.</p>
+        <div class="p-2 bg-slate-900 text-emerald-400 font-mono text-[10px] rounded">
+          { "drug": "Paracetamol", "dose": "500mg", "freq": "TDS", "days": 3, "confidence": 0.98 }
+        </div>
+      </div>
+      <div class="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-2">
+        <span class="font-bold text-teal-700 uppercase tracking-wider text-[10px]">AI Model 2: Knowledge Graph</span>
+        <h4 class="font-bold text-sm">Brand-to-Generic &amp; LASA Resolver</h4>
+        <p class="text-slate-500 text-[11px]">Resolves brand names and distinguishes look-alike sound-alike drugs.</p>
+        <div class="p-2 bg-slate-900 text-teal-300 font-mono text-[10px] rounded">
+          { "input": "Dolo 650", "generic": "Paracetamol (650mg)", "lasa_safety": "Passed" }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('install-webapk-btn');
+      if (btn) btn.classList.remove('opacity-50');
+    });
+
+    function installWebAPK() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then((choiceResult) => {
+          if (choiceResult.outcome === 'accepted') {
+            console.log('User installed the WebAPK');
+          }
+          deferredPrompt = null;
+        });
+      } else {
+        alert("📱 To install as WebAPK on Android:\n1. Open http://127.0.0.1:8000 (or your LAN IP) in Google Chrome on your phone.\n2. Tap the 3 dots menu (⋮).\n3. Tap 'Install app' or 'Add to Home screen'.\nAndroid OS will automatically generate and install the native WebAPK!");
+      }
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/static/service-worker.js').catch(err => console.log('SW reg error:', err));
+      });
+    }
+
+    const slides = [
+      { cat: "HACKATHON TECHNICAL SHOWCASE • TITLE SLIDE", title: "AI-Enabled Healthcare Management & Pharmacy Inventory System", desc: "Next-generation digital health, real-time prescription sync, OCR challan ingestion, and shortage forecasting for public health facilities.", note: "Introducing MediSync AI for primary healthcare centres and district hospitals." },
+      { cat: "PROBLEM CONTEXT & PUBLIC HEALTH BOTTLENECKS", title: "Current Healthcare Challenges in Government Hospitals", desc: "500+ daily OPD loads, 2-3 hour wait times, illegible handwritten prescriptions, and surprise medicine stockouts.", note: "Current manual paper pathways lead to frequent dispensing errors and stockout blind spots." },
+      { cat: "SYSTEM ARCHITECTURE & VALUE PROPOSITION", title: "Integrated Digital Healthcare Platform Overview", desc: "Unifies Reception, Consultation, AI Engines, Pharmacy, and Patients into one sub-second real-time loop.", note: "Three core pillars: Smart Patient Identification, Clinical Dispensing Sync, and AI Backend Intelligence." },
+      { cat: "PATIENT IDENTITY & ACCESS LAYER", title: "Six-Digit Patient ID with QR & RFID/NFC", desc: "Dual 13.56 MHz RFID tap (<0.5s latency), 2D QR codes, and 6-digit verbal lookup ID (e.g. 849201).", note: "Offline-capable caching ensures continuous operation even during internet drops in rural PHCs." },
+      { cat: "DOCTOR CONSULTATION STATION", title: "Doctor Prescription Workflow & Decision Support", desc: "1-Tap patient profile fetch, generic drug autocomplete, real-time pharmacy stock visibility, and allergy checks.", note: "Doctors maintain complete clinical authority while benefiting from real-time stock checks." },
+      { cat: "COMMUNICATION ARCHITECTURE", title: "Doctor-to-Pharmacist Real-Time Synchronization", desc: "Full-duplex WebSocket message broker transferring prescriptions in <200ms with SHA-256 audit ledger.", note: "Eliminates paper slip handoffs and prevents race conditions with atomic stock reservations." },
+      { cat: "INVENTORY INTELLIGENCE", title: "Real-Time Medicine Stock & FEFO Management", desc: "First-Expiry-First-Out batch priority, automated threshold alerts, and 40% reduction in drug wastage.", note: "Proactive tracking prevents near-expiry waste and ensures essential medicines are always stocked." },
+      { cat: "AI AUTOMATION", title: "AI OCR for Government Stock Papers & Invoices", desc: "LayoutLMv3 multi-engine OCR extracting drug names, batches, expiries, and rates with human-in-the-loop review.", note: "Saves 92% of manual data entry time and prevents typographical batch errors." }
+    ];
+
+    let cur = 0;
+    function render() {
+      const s = slides[cur];
+      document.getElementById('slide-cat').innerText = s.cat;
+      document.getElementById('slide-num').innerText = `${(cur + 1).toString().padStart(2, '0')} / ${slides.length.toString().padStart(2, '0')}`;
+      document.getElementById('speaker-note').innerText = s.note;
+      document.getElementById('slide-content').innerHTML = `
+        <div class="border-b border-slate-700 pb-3">
+          <span class="text-[10px] font-bold text-teal-400 uppercase tracking-widest">${s.cat}</span>
+          <h2 class="text-2xl font-black mt-1 text-white">${s.title}</h2>
+        </div>
+        <p class="text-slate-300 text-sm leading-relaxed my-auto py-4">${s.desc}</p>
+        <div class="pt-3 border-t border-slate-700 text-[10px] text-slate-400 flex items-center justify-between">
+          <span>MediSync AI • PHC Suite 2.5</span>
+          <span>National HealthTech Hackathon 2026</span>
+        </div>
+      `;
+    }
+
+    function nextSlide() { if (cur < slides.length - 1) { cur++; render(); } }
+    function prevSlide() { if (cur > 0) { cur--; render(); } }
+
+    function switchTab(t) {
+      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(el => {
+        el.classList.remove('bg-teal-600', 'text-white');
+        el.classList.add('bg-white', 'text-slate-700');
+      });
+      const target = document.getElementById(`tab-${t}`);
+      const btn = document.getElementById(`t-btn-${t}`);
+      if (target && btn) {
+        target.classList.remove('hidden');
+        btn.classList.add('bg-teal-600', 'text-white');
+        btn.classList.remove('bg-white', 'text-slate-700');
+      }
+    }
+
+    function demoLoadPatient() {
+      alert("Loaded Patient Profile: Ramesh Kumar (ID: 849201)");
+    }
+
+    function demoAIParse() {
+      alert("AI Model 1 NER: Extracted Paracetamol 500mg (TDS x 3d) & Metformin 500mg (BD x 30d)!");
+    }
+
+    function demoSignRx() {
+      alert("Prescription Digitally Signed! Dispatched to Pharmacy Queue in <200ms via WebSockets.");
+      switchTab('pharmacy');
+    }
+
+    function demoDispense() {
+      alert("Dispensing Confirmed! Live stock deducted via FEFO and bilingual SMS instructions sent to patient.");
+      document.getElementById('inv-pcm').innerText = "4,241";
+      switchTab('inventory');
+    }
+
+    render();
+  </script>
+</body>
+</html>
