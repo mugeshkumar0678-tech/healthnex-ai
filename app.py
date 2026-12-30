@@ -3,6 +3,7 @@ import sys
 import io
 import zipfile
 import json
+import math
 import time
 import uuid
 import sqlite3
@@ -15,7 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import qrcode
 
-DB_PATH = "healthcare_system.db"
+DB_PATH = os.environ.get("MEDISYNC_DB_PATH", "healthcare_system.db")
 
 app = FastAPI(title="MediSync AI - Intelligent Healthcare Management & Pharmacy Inventory System", version="2.5.0")
 
@@ -31,7 +32,7 @@ os.makedirs("static", exist_ok=True)
 os.makedirs("uploads", exist_ok=True)
 
 # -------------------------------------------------------------
-# Database Initialization & Seed Data
+# Database Initialization
 # -------------------------------------------------------------
 def init_db():
     conn = sqlite3.connect(DB_PATH)
@@ -106,7 +107,7 @@ def init_db():
         items_dispensed_json TEXT NOT NULL,
         timestamp TEXT NOT NULL,
         batch_deductions_json TEXT NOT NULL,
-        bilingual_label_printed INTEGER DEFAULT 1
+        bilingual_label_printed INTEGER DEFAULT 0
     )
     """)
 
@@ -119,7 +120,7 @@ def init_db():
         channel TEXT NOT NULL, -- 'SMS' or 'WhatsApp'
         notification_type TEXT NOT NULL,
         message TEXT NOT NULL,
-        status TEXT NOT NULL, -- 'Sent', 'Delivered', 'Queued'
+        status TEXT NOT NULL, -- 'Queued' until an external delivery provider reports a result
         timestamp TEXT NOT NULL
     )
     """)
@@ -138,61 +139,34 @@ def init_db():
     )
     """)
 
-    conn.commit()
-
-    # Seed sample patients if empty
-    cursor.execute("SELECT COUNT(*) FROM patients")
-    if cursor.fetchone()[0] == 0:
-        sample_patients = [
-            ("849201", "E280-1160-7A89", "91-8492-0199-4412", "Ramesh Kumar", 48, "Male", "+91 98765 43210", "O+", "Type 2 Diabetes, Mild Hypertension", "Penicillin", "+91 98765 00001 (Wife)", json.dumps({"bp": "130/85", "pulse": 76, "spo2": 98, "temp": "98.6 F", "weight": "72 kg", "bmi": "24.9"}), "2026-09-06 08:30:00"),
-            ("849202", "E280-1160-8B90", "91-8492-0200-5523", "Sunita Devi", 36, "Female", "+91 98112 34567", "B+", "Bronchial Asthma", "Sulfa Drugs", "+91 98112 00002 (Husband)", json.dumps({"bp": "118/74", "pulse": 82, "spo2": 96, "temp": "99.1 F", "weight": "58 kg", "bmi": "23.2"}), "2026-09-06 08:45:00"),
-            ("849203", "E280-1160-9C01", "91-8492-0311-6634", "Mohd. Arif", 62, "Male", "+91 97234 56789", "A+", "Chronic Bronchitis, Arthralgia", "None Known", "+91 97234 00003 (Son)", json.dumps({"bp": "142/90", "pulse": 78, "spo2": 95, "temp": "98.4 F", "weight": "68 kg", "bmi": "25.1"}), "2026-09-06 09:05:00"),
-            ("849204", "E280-1160-AD12", "91-8492-0422-7745", "Pooja Sharma", 27, "Female", "+91 99887 65432", "AB+", "First Trimester Pregnancy", "NSAIDs, Aspirin (Severe)", "+91 99887 00004 (Mother)", json.dumps({"bp": "110/70", "pulse": 72, "spo2": 99, "temp": "98.6 F", "weight": "54 kg", "bmi": "21.5"}), "2026-09-06 09:20:00"),
-            ("849205", "E280-1160-BE23", "91-8492-0533-8856", "Gopal Das", 55, "Male", "+91 94567 89012", "O-", "Essential Hypertension", "None Known", "+91 94567 00005 (Brother)", json.dumps({"bp": "148/94", "pulse": 84, "spo2": 97, "temp": "98.7 F", "weight": "80 kg", "bmi": "27.4"}), "2026-09-06 09:40:00"),
-        ]
-        cursor.executemany("INSERT INTO patients VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", sample_patients)
-
-    # Seed sample medicines
-    cursor.execute("SELECT COUNT(*) FROM medicines")
-    if cursor.fetchone()[0] == 0:
-        sample_medicines = [
-            ("Paracetamol", "Dolo 650, Calpol, Crocin, Pacimol", "Analgesic / Antipyretic", "Tablet", "500mg", "BTH-2026-08A", "2026-01-10", "2027-12-31", 4250, 500, 1.20, "Rack A-01", "Standard"),
-            ("Amoxicillin", "Mox, Novamox, Amoxil", "Antibiotic (Penicillin class)", "Capsule", "500mg", "BTH-2025-11F", "2025-05-15", "2026-06-30", 180, 400, 4.50, "Rack B-03", "Schedule H"),
-            ("Metformin HCl", "Glycomet, Glucophage, Obimet", "Antidiabetic", "Tablet", "500mg", "BTH-2026-03C", "2026-02-01", "2027-09-30", 2100, 300, 2.10, "Rack C-02", "Standard"),
-            ("Amlodipine", "Amlong, Stamlo, Norvasc", "Antihypertensive", "Tablet", "5mg", "BTH-2026-04D", "2026-02-15", "2028-01-31", 1650, 250, 1.80, "Rack C-04", "Standard"),
-            ("Oral Rehydration Salts (ORS)", "Electral, ORS-L, W.H.O ORS", "Electrolyte Replenisher", "Sachet", "21.8g", "BTH-2026-01D", "2026-01-05", "2028-04-30", 850, 200, 5.00, "Rack D-01", "Standard"),
-            ("Cetirizine HCl", "Cetzine, Alerid, Zyrtec", "Antihistamine / Antiallergic", "Tablet", "10mg", "BTH-2025-09B", "2025-04-10", "2026-03-31", 45, 300, 1.10, "Rack A-05", "Standard"),
-            ("Azithromycin", "Azithral, Azee, Zithromax", "Macrolide Antibiotic", "Tablet", "500mg", "BTH-2026-07K", "2026-03-01", "2027-11-30", 620, 200, 12.00, "Rack B-01", "Schedule H"),
-            ("Omeprazole", "Omez, Prilosec, Ocid", "Proton Pump Inhibitor (Antacid)", "Capsule", "20mg", "BTH-2026-05E", "2026-02-10", "2027-08-31", 1400, 300, 3.20, "Rack A-03", "Standard"),
-            ("Salbutamol Inhaler", "Asthalin, Ventolin", "Bronchodilator (Respiratory)", "Inhaler", "100mcg/dose", "BTH-2026-02H", "2026-01-20", "2027-05-31", 95, 100, 85.00, "Rack D-04", "Schedule H"),
-            ("Iron & Folic Acid (IFA)", "IFA Large, Autrin", "Nutritional Supplement", "Tablet", "100mg Fe + 0.5mg FA", "BTH-2026-10J", "2026-04-01", "2028-06-30", 3500, 500, 0.80, "Rack E-02", "Standard"),
-            ("Ciprofloxacin", "Cifran, Ciplox", "Fluoroquinolone Antibiotic", "Tablet", "500mg", "BTH-2026-06M", "2026-03-12", "2027-10-31", 890, 200, 6.50, "Rack B-04", "Schedule H"),
-            ("Ibuprofen", "Brufen, Ibugesic", "NSAID Analgesic", "Tablet", "400mg", "BTH-2026-01L", "2026-01-18", "2028-02-28", 1200, 250, 1.50, "Rack A-02", "Standard")
-        ]
-        cursor.executemany("""
-        INSERT INTO medicines (generic_name, brand_names, category, dosage_form, strength, batch_no, mfg_date, expiry_date, current_stock, buffer_threshold, unit_price, rack_location, schedule_class)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
-        """, sample_medicines)
-
-    # Seed sample challan OCR documents
-    cursor.execute("SELECT COUNT(*) FROM challans")
-    if cursor.fetchone()[0] == 0:
-        challan_1 = {
-            "vendor": "Govt. Central Medical Stores Depot (CMSD), District Warehouse",
-            "challan_no": "CMSD/DIS/2026/0942",
-            "date": "2026-09-05",
-            "items": [
-                {"drug_name": "Paracetamol 500mg Tabs", "batch": "BTH-2026-09B", "mfg": "08/2026", "exp": "07/2028", "qty": 5000, "rate": 0.85, "amount": 4250.00},
-                {"drug_name": "Amoxicillin 500mg Caps", "batch": "BTH-2026-12A", "mfg": "08/2026", "exp": "07/2028", "qty": 2000, "rate": 3.80, "amount": 7600.00},
-                {"drug_name": "Cetirizine HCl 10mg Tabs", "batch": "BTH-2026-10C", "mfg": "08/2026", "exp": "07/2028", "qty": 1500, "rate": 0.70, "amount": 1050.00},
-                {"drug_name": "ORS Packets 21.8g", "batch": "BTH-2026-11D", "mfg": "08/2026", "exp": "07/2029", "qty": 1000, "rate": 4.20, "amount": 4200.00}
-            ],
-            "total_items": 4,
-            "total_value": 17100.00,
-            "verification_status": "Ready for Pharmacist Approval"
-        }
-        cursor.execute("INSERT INTO challans VALUES (?,?,?,?,?,?,?)",
-                       ("CHAL-2026-001", "CMSD District Central Warehouse", "CMSD/DIS/2026/0942", "2026-09-05", 4, 17100.00, "Parsed_Pending_Review", json.dumps(challan_1)))
+    # Add columns introduced after existing databases were first created.
+    column_migrations = {
+        "patients": {
+            "abha_id": "TEXT",
+            "emergency_contact": "TEXT",
+            "vitals_json": "TEXT",
+        },
+        "medicines": {
+            "mfg_date": "TEXT",
+            "schedule_class": "TEXT DEFAULT 'Standard'",
+        },
+        "prescriptions": {
+            "vitals_summary": "TEXT",
+            "clinical_notes": "TEXT",
+        },
+        "dispensing_logs": {
+            "bilingual_label_printed": "INTEGER DEFAULT 0",
+        },
+        "challans": {
+            "total_amount": "REAL",
+        },
+    }
+    for table, columns in column_migrations.items():
+        cursor.execute(f"PRAGMA table_info({table})")
+        existing_columns = {row[1] for row in cursor.fetchall()}
+        for column, definition in columns.items():
+            if column not in existing_columns:
+                cursor.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
     conn.commit()
     conn.close()
@@ -200,7 +174,7 @@ def init_db():
 init_db()
 
 # -------------------------------------------------------------
-# WebSocket Manager for Real-Time Sync (<200ms)
+# WebSocket Manager for Real-Time Sync
 # -------------------------------------------------------------
 class ConnectionManager:
     def __init__(self):
@@ -232,8 +206,8 @@ class PatientCreate(BaseModel):
     gender: str
     phone: str
     blood_group: str
-    chronic_conditions: Optional[str] = "None"
-    allergies: Optional[str] = "None"
+    chronic_conditions: Optional[str] = "Not recorded"
+    allergies: Optional[str] = "Not recorded"
     emergency_contact: Optional[str] = "None"
     rfid_uid: Optional[str] = None
     vitals: Optional[dict] = None
@@ -252,14 +226,13 @@ class PrescriptionCreate(BaseModel):
     doctor_name: str
     doctor_cabin: str
     diagnosis: str
-    clinical_notes: Optional[str] = "Routine examination done"
-    vitals_summary: Optional[str] = "BP: 120/80, Pulse: 72 bpm"
+    clinical_notes: Optional[str] = None
+    vitals_summary: Optional[str] = None
     items: List[RxItem]
 
 class DispenseRequest(BaseModel):
     prescription_id: str
     pharmacist_name: str
-    barcodes_scanned: List[str]
 
 class AddBatchRequest(BaseModel):
     generic_name: str
@@ -278,7 +251,6 @@ class AddBatchRequest(BaseModel):
 class OCRChallanConfirm(BaseModel):
     challan_id: str
     pharmacist_name: str
-    approved_items: List[dict]
 
 class NotificationSendRequest(BaseModel):
     patient_id: str
@@ -305,10 +277,12 @@ def find_patient(query: str):
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
+    normalized_rfid = query.replace("-", "").replace(":", "").replace(" ", "").upper()
     cursor.execute("""
     SELECT * FROM patients 
     WHERE patient_id = ? OR rfid_uid = ? OR abha_id = ? OR phone = ? OR phone LIKE ?
-    """, (query, query, query, query, f"%{query}%"))
+       OR UPPER(REPLACE(REPLACE(rfid_uid, '-', ''), ':', '')) = ?
+    """, (query, query, query, query, f"%{query}%", normalized_rfid))
     patient = cursor.fetchone()
     if not patient:
         conn.close()
@@ -343,9 +317,7 @@ def get_patient_qr(patient_id: str):
     if not row:
         raise HTTPException(status_code=404, detail="Patient not found")
 
-    p = dict(row)
-    age_val = int(p.get("age", 30)) if p.get("age") is not None else 30
-    qr_payload = f"PHC-ID:{patient_id}|NAME:{p.get('name')}|DOB:{2026 - age_val}|BG:{p.get('blood_group')}|ALLERGY:{p.get('allergies')}|AUTH:MEDISYNC-GOV-2026"
+    qr_payload = f"MEDISYNC-PATIENT:{patient_id}"
     
     qr = qrcode.QRCode(version=1, box_size=8, border=2)
     qr.add_data(qr_payload)
@@ -359,26 +331,32 @@ def get_patient_qr(patient_id: str):
 
 @app.post("/api/patients")
 async def register_patient(p: PatientCreate):
+    if not all(value and value.strip() for value in (p.name, p.gender, p.phone, p.blood_group)) or p.age < 1 or p.age > 130:
+        raise HTTPException(status_code=422, detail="A patient name, gender, blood group, phone number, and valid age are required")
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
+    if p.rfid_uid:
+        cursor.execute("SELECT 1 FROM patients WHERE rfid_uid = ?", (p.rfid_uid,))
+        if cursor.fetchone():
+            conn.close()
+            raise HTTPException(status_code=409, detail="RFID UID is already assigned to a patient")
     cursor.execute("SELECT MAX(CAST(patient_id AS INTEGER)) FROM patients")
     max_id = cursor.fetchone()[0]
     next_id = str(max_id + 1 if max_id else 849201)
-    rfid = p.rfid_uid or f"E280-1160-{uuid.uuid4().hex[:4].upper()}"
-    abha = f"91-8492-{next_id[-4:]}-{uuid.uuid4().hex[:4].upper()}"
+    rfid = p.rfid_uid
+    abha = None
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    vitals_json = json.dumps(p.vitals or {"bp": "120/80", "pulse": 72, "spo2": 98, "temp": "98.6 F", "weight": "65 kg", "bmi": "22.5"})
+    vitals_json = json.dumps(p.vitals) if p.vitals else None
 
     cursor.execute("""
     INSERT INTO patients (patient_id, rfid_uid, abha_id, name, age, gender, phone, blood_group, chronic_conditions, allergies, emergency_contact, vitals_json, created_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
     """, (next_id, rfid, abha, p.name, p.age, p.gender, p.phone, p.blood_group, p.chronic_conditions, p.allergies, p.emergency_contact, vitals_json, now_str))
     
-    # Auto-generate Welcome SMS & WhatsApp Notification
-    msg = f"🏥 Welcome to PHC Smart Health. Your 6-Digit ID is: {next_id}. ABHA ID: {abha}. Access your Digital Card: https://phc.gov.in/card/{next_id}"
+    msg = f"MediSync patient record created. Internal patient ID: {next_id}."
     cursor.execute("INSERT INTO notifications (patient_id, recipient_phone, channel, notification_type, message, status, timestamp) VALUES (?,?,?,?,?,?,?)",
-                   (next_id, p.phone, "WhatsApp", "REGISTRATION", msg, "Delivered", now_str))
+                   (next_id, p.phone, "WhatsApp", "REGISTRATION", msg, "Queued", now_str))
     
     conn.commit()
     conn.close()
@@ -404,8 +382,24 @@ def get_medicines():
 
 @app.post("/api/medicines/add-batch")
 async def add_medicine_batch(b: AddBatchRequest):
+    if not all(value and value.strip() for value in (
+        b.generic_name, b.category, b.dosage_form, b.strength, b.batch_no, b.mfg_date, b.expiry_date, b.rack_location
+    )):
+        raise HTTPException(status_code=422, detail="All medicine and batch fields are required")
+    try:
+        manufacture_date = datetime.date.fromisoformat(b.mfg_date)
+        expiry_date = datetime.date.fromisoformat(b.expiry_date)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Manufacture and expiry dates must use YYYY-MM-DD")
+    if manufacture_date > expiry_date or b.current_stock < 1 or b.buffer_threshold < 0 or not math.isfinite(b.unit_price) or b.unit_price < 0:
+        raise HTTPException(status_code=422, detail="Batch dates, quantity, buffer threshold, or unit price are invalid")
+
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
+    cursor.execute("SELECT 1 FROM medicines WHERE generic_name = ? AND batch_no = ?", (b.generic_name, b.batch_no))
+    if cursor.fetchone():
+        conn.close()
+        raise HTTPException(status_code=409, detail="This product batch is already in inventory")
     cursor.execute("""
     INSERT INTO medicines (generic_name, brand_names, category, dosage_form, strength, batch_no, mfg_date, expiry_date, current_stock, buffer_threshold, unit_price, rack_location)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
@@ -446,6 +440,14 @@ def get_prescriptions(status: Optional[str] = None):
 
 @app.post("/api/prescriptions")
 async def create_prescription(rx: PrescriptionCreate):
+    if not all(value and value.strip() for value in (rx.doctor_name, rx.doctor_cabin, rx.diagnosis)):
+        raise HTTPException(status_code=422, detail="Prescriber, clinic/cabin, and diagnosis are required")
+    if not rx.items or any(
+        not all(value and value.strip() for value in (item.drug_name, item.generic, item.dose, item.frequency, item.duration))
+        or item.total_qty < 1
+        for item in rx.items
+    ):
+        raise HTTPException(status_code=422, detail="Prescription items need a medicine, dose, schedule, duration, and positive quantity")
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
@@ -457,34 +459,25 @@ async def create_prescription(rx: PrescriptionCreate):
         raise HTTPException(status_code=404, detail="Patient not found")
     patient = dict(patient)
 
-    # Clinical Safety & Allergy Check
-    allergies = patient.get("allergies", "").lower()
-    for item in rx.items:
-        drug_low = item.drug_name.lower()
-        if "penicillin" in allergies and ("amoxicillin" in drug_low or "penicillin" in drug_low or "ampicillin" in drug_low):
-            pass # Flagged in clinical decision support
-
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     rx_id = f"RX-{datetime.datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:4].upper()}"
     items_json = json.dumps([i.dict() for i in rx.items])
-    v_hash = f"sha256_{uuid.uuid4().hex[:10]}"
 
     cursor.execute("""
     INSERT INTO prescriptions (prescription_id, patient_id, doctor_name, doctor_cabin, vitals_summary, diagnosis, clinical_notes, items_json, status, created_at, verification_hash)
     VALUES (?,?,?,?,?,?,?,?,?,?,?)
-    """, (rx_id, rx.patient_id, rx.doctor_name, rx.doctor_cabin, rx.vitals_summary, rx.diagnosis, rx.clinical_notes, items_json, "Signed", now_str, v_hash))
+    """, (rx_id, rx.patient_id, rx.doctor_name, rx.doctor_cabin, rx.vitals_summary, rx.diagnosis, rx.clinical_notes, items_json, "In Queue", now_str, None))
 
-    # Send Notification to Patient
-    msg = f"💊 PHC Prescription Ready: Dr. {rx.doctor_name} has signed your e-prescription ({rx_id}). Please walk to Pharmacy Counter 2 for collection."
+    msg = f"Prescription {rx_id} was added to the pharmacy queue. This notification has not been sent to the patient."
     cursor.execute("""
     INSERT INTO notifications (patient_id, recipient_phone, channel, notification_type, message, status, timestamp)
     VALUES (?,?,?,?,?,?,?)
-    """, (rx.patient_id, patient["phone"], "SMS", "PRESCRIPTION_SIGNED", msg, "Delivered", now_str))
+    """, (rx.patient_id, patient["phone"], "SMS", "PRESCRIPTION_SIGNED", msg, "Queued", now_str))
 
     conn.commit()
     conn.close()
 
-    # Real-time WebSocket Broadcast (<200ms dispatch to Pharmacy Queue)
+    # Broadcast the new pharmacy queue entry to connected clients.
     await manager.broadcast({
         "event": "PRESCRIPTION_CREATED",
         "prescription_id": rx_id,
@@ -498,14 +491,16 @@ async def create_prescription(rx: PrescriptionCreate):
         "doctor_cabin": rx.doctor_cabin,
         "diagnosis": rx.diagnosis,
         "items": [i.dict() for i in rx.items],
-        "status": "Signed",
+        "status": "In Queue",
         "created_at": now_str
     })
 
-    return {"status": "success", "prescription_id": rx_id, "verification_hash": v_hash}
+    return {"status": "queued", "prescription_id": rx_id}
 
 @app.post("/api/dispense")
 async def dispense_prescription(req: DispenseRequest):
+    if not req.pharmacist_name.strip():
+        raise HTTPException(status_code=422, detail="A pharmacist name is required")
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
@@ -518,37 +513,72 @@ async def dispense_prescription(req: DispenseRequest):
     rx = dict(rx)
     if rx["status"] == "Dispensed":
         conn.close()
-        raise HTTPException(status_code=400, detail="Prescription has already been dispensed")
+        raise HTTPException(status_code=409, detail="Prescription has already been dispensed")
+    if rx["status"] not in ("In Queue", "Signed"):
+        conn.close()
+        raise HTTPException(status_code=409, detail="Prescription is not ready for dispensing")
 
-    items = json.loads(rx["items_json"])
+    try:
+        items = json.loads(rx["items_json"])
+    except (TypeError, json.JSONDecodeError):
+        conn.close()
+        raise HTTPException(status_code=422, detail="Prescription items are invalid")
+    if not isinstance(items, list) or not items:
+        conn.close()
+        raise HTTPException(status_code=422, detail="Prescription has no items")
+
+    cursor.execute("BEGIN IMMEDIATE")
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     batch_deductions = []
 
-    # Atomic FEFO Stock Deductions
     for item in items:
-        qty_to_deduct = item.get("total_qty", 1)
-        gen_name = item.get("generic", item.get("drug_name"))
+        try:
+            qty_to_deduct = int(item["total_qty"])
+        except (KeyError, TypeError, ValueError):
+            conn.rollback()
+            conn.close()
+            raise HTTPException(status_code=422, detail="Prescription item has an invalid quantity")
+        gen_name = str(item.get("generic", "")).strip().casefold()
+        if qty_to_deduct < 1 or not gen_name:
+            conn.rollback()
+            conn.close()
+            raise HTTPException(status_code=422, detail="Prescription item needs a medicine name and positive quantity")
 
         cursor.execute("""
-        SELECT * FROM medicines 
-        WHERE (generic_name LIKE ? OR brand_names LIKE ? OR ? LIKE '%' || generic_name || '%')
-        AND current_stock > 0
-        ORDER BY expiry_date ASC LIMIT 1
-        """, (f"%{gen_name}%", f"%{gen_name}%", gen_name))
-        
-        med = cursor.fetchone()
-        if med:
-            med_dict = dict(med)
-            deduct = min(qty_to_deduct, med_dict["current_stock"])
-            new_stock = med_dict["current_stock"] - deduct
-            cursor.execute("UPDATE medicines SET current_stock = ? WHERE id = ?", (new_stock, med_dict["id"]))
+        SELECT id, generic_name, brand_names, batch_no, current_stock, expiry_date
+        FROM medicines
+        WHERE current_stock > 0 AND date(expiry_date) >= date('now', 'localtime')
+        ORDER BY date(expiry_date) ASC, id ASC
+        """)
+        batches = [dict(row) for row in cursor.fetchall()]
+        matching_batches = [
+            batch for batch in batches
+            if gen_name == batch["generic_name"].casefold()
+            or gen_name in [name.strip().casefold() for name in (batch["brand_names"] or "").split(",")]
+        ]
+        remaining = qty_to_deduct
+        for batch in matching_batches:
+            if remaining == 0:
+                break
+            deducted = min(remaining, batch["current_stock"])
+            new_stock = batch["current_stock"] - deducted
+            cursor.execute("UPDATE medicines SET current_stock = ? WHERE id = ?", (new_stock, batch["id"]))
             batch_deductions.append({
-                "medicine_id": med_dict["id"],
-                "generic_name": med_dict["generic_name"],
-                "batch_no": med_dict["batch_no"],
-                "deducted_qty": deduct,
+                "medicine_id": batch["id"],
+                "generic_name": batch["generic_name"],
+                "batch_no": batch["batch_no"],
+                "expiry_date": batch["expiry_date"],
+                "deducted_qty": deducted,
                 "remaining_stock": new_stock
             })
+            remaining -= deducted
+        if remaining:
+            conn.rollback()
+            conn.close()
+            raise HTTPException(
+                status_code=409,
+                detail=f"Insufficient non-expired stock for {item.get('drug_name', gen_name)}; no inventory was changed."
+            )
 
     # Update prescription status
     cursor.execute("""
@@ -560,20 +590,23 @@ async def dispense_prescription(req: DispenseRequest):
     # Log dispensing record
     log_id = f"LOG-{uuid.uuid4().hex[:8].upper()}"
     cursor.execute("""
-    INSERT INTO dispensing_logs VALUES (?,?,?,?,?,?,?)
-    """, (log_id, req.prescription_id, rx["patient_id"], req.pharmacist_name, json.dumps(items), now_str, json.dumps(batch_deductions), 1))
+    INSERT INTO dispensing_logs VALUES (?,?,?,?,?,?,?,?)
+    """, (log_id, req.prescription_id, rx["patient_id"], req.pharmacist_name, json.dumps(items), now_str, json.dumps(batch_deductions), 0))
 
-    # Fetch patient for SMS dosage schedule
     cursor.execute("SELECT * FROM patients WHERE patient_id = ?", (rx["patient_id"],))
-    patient = dict(cursor.fetchone())
+    patient_row = cursor.fetchone()
+    if not patient_row:
+        conn.rollback()
+        conn.close()
+        raise HTTPException(status_code=404, detail="Patient record not found")
+    patient = dict(patient_row)
 
-    # Build bilingual dosage SMS
     schedule_summary = "; ".join([f"{it['drug_name']} ({it['dose']} - {it['frequency']})" for it in items])
-    sms_body = f"✅ Medicines Dispensed! Dosage Guide: {schedule_summary}. Take with warm water. For refills, present ID: {rx['patient_id']}."
+    sms_body = f"Dispensing recorded for prescription {req.prescription_id}. Dosage: {schedule_summary}. This notification has not been sent to the patient."
     cursor.execute("""
     INSERT INTO notifications (patient_id, recipient_phone, channel, notification_type, message, status, timestamp)
     VALUES (?,?,?,?,?,?,?)
-    """, (rx["patient_id"], patient["phone"], "WhatsApp", "DOSAGE_SCHEDULE", sms_body, "Delivered", now_str))
+    """, (rx["patient_id"], patient["phone"], "WhatsApp", "DOSAGE_SCHEDULE", sms_body, "Queued", now_str))
 
     conn.commit()
     conn.close()
@@ -592,7 +625,7 @@ async def dispense_prescription(req: DispenseRequest):
         "prescription_id": req.prescription_id,
         "dispensed_at": now_str,
         "deductions": batch_deductions,
-        "sms_triggered": True
+        "notification_queued": True
     }
 
 @app.get("/api/notifications")
@@ -609,16 +642,27 @@ def get_notifications(limit: int = 25):
 async def send_custom_notification(req: NotificationSendRequest):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
+    cursor.execute("SELECT phone FROM patients WHERE patient_id = ?", (req.patient_id,))
+    patient = cursor.fetchone()
+    if not patient:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Patient not found")
+    if req.recipient_phone.strip() != patient[0]:
+        conn.close()
+        raise HTTPException(status_code=422, detail="Notification phone does not match the patient's stored phone")
+    if req.channel not in ("SMS", "WhatsApp") or not req.message.strip() or not req.notification_type.strip():
+        conn.close()
+        raise HTTPException(status_code=422, detail="A supported channel, notification type, and message are required")
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     cursor.execute("""
     INSERT INTO notifications (patient_id, recipient_phone, channel, notification_type, message, status, timestamp)
     VALUES (?,?,?,?,?,?,?)
-    """, (req.patient_id, req.recipient_phone, req.channel, req.notification_type, req.message, "Delivered", now_str))
+    """, (req.patient_id, req.recipient_phone, req.channel, req.notification_type, req.message, "Queued", now_str))
     conn.commit()
     conn.close()
 
     await manager.broadcast({"event": "NOTIFICATION_SENT", "patient_id": req.patient_id, "message": req.message})
-    return {"status": "success", "timestamp": now_str}
+    return {"status": "queued", "timestamp": now_str}
 
 @app.get("/api/challans")
 def get_challans():
@@ -637,171 +681,162 @@ def get_challans():
 @app.post("/api/challans/confirm")
 async def confirm_challan(req: OCRChallanConfirm):
     conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
 
-    for item in req.approved_items:
-        cursor.execute("SELECT id, current_stock FROM medicines WHERE generic_name = ? AND batch_no = ?",
-                       (item["drug_name"], item["batch"]))
-        exist = cursor.fetchone()
-        if exist:
-            new_stock = exist[1] + int(item["qty"])
-            cursor.execute("UPDATE medicines SET current_stock = ? WHERE id = ?", (new_stock, exist[0]))
-        else:
-            cursor.execute("""
-            INSERT INTO medicines (generic_name, brand_names, category, dosage_form, strength, batch_no, mfg_date, expiry_date, current_stock, buffer_threshold, unit_price, rack_location)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-            """, (item["drug_name"], item.get("brand", item["drug_name"]), "General Essential", "Tablet/Pack", "Standard", item["batch"], "2026-08-01", item.get("exp", "2028-07-31"), int(item["qty"]), 300, float(item.get("rate", 1.0)), "Rack Stock-In"))
+    cursor.execute("SELECT status, ocr_data_json FROM challans WHERE challan_id = ?", (req.challan_id,))
+    challan = cursor.fetchone()
+    if not challan:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Stored challan not found")
+    if challan["status"] == "Committed":
+        conn.close()
+        raise HTTPException(status_code=409, detail="Challan has already been committed")
+    try:
+        items = json.loads(challan["ocr_data_json"]).get("items", [])
+    except (TypeError, json.JSONDecodeError):
+        conn.close()
+        raise HTTPException(status_code=422, detail="Stored challan items are invalid")
+    if not isinstance(items, list) or not items:
+        conn.close()
+        raise HTTPException(status_code=422, detail="Stored challan has no inventory items")
 
+    updates = []
+    for item in items:
+        if not isinstance(item, dict) or not item.get("batch") or not item.get("drug_name"):
+            conn.close()
+            raise HTTPException(status_code=422, detail="Challan item is missing its product or batch number")
+        try:
+            quantity = int(item["qty"])
+        except (KeyError, TypeError, ValueError):
+            conn.close()
+            raise HTTPException(status_code=422, detail="Challan item has an invalid quantity")
+        if quantity <= 0:
+            conn.close()
+            raise HTTPException(status_code=422, detail="Challan quantity must be positive")
+
+        cursor.execute("SELECT id, generic_name, current_stock FROM medicines WHERE batch_no = ?", (item["batch"],))
+        matches = [dict(row) for row in cursor.fetchall()]
+        drug_name = str(item["drug_name"]).lower()
+        matches = [row for row in matches if row["generic_name"].lower() in drug_name]
+        if len(matches) != 1:
+            conn.close()
+            raise HTTPException(
+                status_code=422,
+                detail=f"Batch {item['batch']} does not uniquely match an existing inventory product; add it through the inventory form."
+            )
+        updates.append((matches[0]["id"], matches[0]["current_stock"] + quantity))
+
+    for medicine_id, new_stock in updates:
+        cursor.execute("UPDATE medicines SET current_stock = ? WHERE id = ?", (new_stock, medicine_id))
     cursor.execute("UPDATE challans SET status = 'Committed' WHERE challan_id = ?", (req.challan_id,))
     conn.commit()
     conn.close()
 
     await manager.broadcast({"event": "INVENTORY_UPDATED", "challan_id": req.challan_id})
-    return {"status": "success", "message": "Challan inventory successfully merged into live stock"}
+    return {"status": "success", "message": "Matched inventory batches were updated from the stored challan"}
 
 # -------------------------------------------------------------
 # AI Intelligence Suite Endpoints
 # -------------------------------------------------------------
 @app.post("/api/ai/parse-prescription")
 def ai_parse_prescription(payload: dict):
-    raw_text = payload.get("text", "")
+    raw_text = str(payload.get("text", "")).strip()
+    if not raw_text:
+        raise HTTPException(status_code=422, detail="Enter explicit prescription fields to parse")
+
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    medicines = [dict(row) for row in conn.execute(
+        "SELECT generic_name, brand_names, strength, dosage_form FROM medicines"
+    ).fetchall()]
+    conn.close()
+
+    required = {"drug", "dose", "frequency", "duration", "quantity"}
     parsed_items = []
-    text_lower = raw_text.lower()
+    rejected_lines = []
+    for line_number, line in enumerate(raw_text.splitlines(), start=1):
+        if not line.strip():
+            continue
+        fields = {}
+        for part in line.split(";"):
+            key, separator, value = part.partition("=")
+            if separator:
+                fields[key.strip().lower()] = value.strip()
+        if not required.issubset(fields):
+            rejected_lines.append({"line": line_number, "reason": "Use drug=...; dose=...; frequency=...; duration=...; quantity=... fields."})
+            continue
+        if any(not fields[field] for field in required - {"quantity"}):
+            rejected_lines.append({"line": line_number, "reason": "Medicine, dose, frequency, and duration cannot be blank."})
+            continue
+        try:
+            quantity = int(fields["quantity"])
+        except ValueError:
+            rejected_lines.append({"line": line_number, "reason": "Quantity must be a positive whole number."})
+            continue
+        if quantity < 1:
+            rejected_lines.append({"line": line_number, "reason": "Quantity must be a positive whole number."})
+            continue
 
-    if "pcm" in text_lower or "dolo" in text_lower or "paracetamol" in text_lower:
-        parsed_items.append({
-            "drug_name": "Paracetamol 500mg Tab",
-            "generic": "Paracetamol",
-            "dose": "1 Tab",
-            "frequency": "TDS (3 times/day)" if ("tid" in text_lower or "tds" in text_lower) else "BD (Twice daily)",
-            "duration": "3 Days",
-            "total_qty": 9,
-            "instructions": "Post meals with warm water",
-            "confidence": 0.98
-        })
+        query = fields["drug"].casefold()
+        match = next((
+            medicine for medicine in medicines
+            if query == medicine["generic_name"].casefold()
+            or query in [name.strip().casefold() for name in (medicine["brand_names"] or "").split(",")]
+        ), None)
+        if not match:
+            rejected_lines.append({"line": line_number, "reason": "No exact medicine name or configured inventory alias matched."})
+            continue
 
-    if "mox" in text_lower or "amox" in text_lower or "amoxicillin" in text_lower:
         parsed_items.append({
-            "drug_name": "Amoxicillin 500mg Cap",
-            "generic": "Amoxicillin",
-            "dose": "1 Cap",
-            "frequency": "TDS (3 times/day)",
-            "duration": "5 Days",
-            "total_qty": 15,
-            "instructions": "Complete full antibiotic course",
-            "confidence": 0.97
-        })
-
-    if "cetrizine" in text_lower or "cetzine" in text_lower or "cetirizine" in text_lower:
-        parsed_items.append({
-            "drug_name": "Cetirizine 10mg Tab",
-            "generic": "Cetirizine HCl",
-            "dose": "1 Tab",
-            "frequency": "OD (Night / Bedtime)",
-            "duration": "5 Days",
-            "total_qty": 5,
-            "instructions": "Take at bedtime, causes mild drowsiness",
-            "confidence": 0.99
-        })
-
-    if "metformin" in text_lower or "glycomet" in text_lower:
-        parsed_items.append({
-            "drug_name": "Metformin 500mg Tab",
-            "generic": "Metformin HCl",
-            "dose": "1 Tab",
-            "frequency": "BD (Twice daily)",
-            "duration": "30 Days",
-            "total_qty": 60,
-            "instructions": "Take immediately before breakfast & dinner",
-            "confidence": 0.96
-        })
-
-    if "amlong" in text_lower or "amlodipine" in text_lower:
-        parsed_items.append({
-            "drug_name": "Amlodipine 5mg Tab",
-            "generic": "Amlodipine",
-            "dose": "1 Tab",
-            "frequency": "OD (Morning)",
-            "duration": "30 Days",
-            "total_qty": 30,
-            "instructions": "Take consistently at same time each morning",
-            "confidence": 0.97
-        })
-
-    if "ors" in text_lower or "electral" in text_lower:
-        parsed_items.append({
-            "drug_name": "ORS Sachet 21.8g",
-            "generic": "Oral Rehydration Salts (ORS)",
-            "dose": "1 Sachet in 1L boiled water",
-            "frequency": "Frequent Sips",
-            "duration": "2 Days",
-            "total_qty": 4,
-            "instructions": "Drink within 24 hours of preparation",
-            "confidence": 0.99
-        })
-
-    if not parsed_items:
-        parsed_items.append({
-            "drug_name": "Paracetamol 500mg Tab",
-            "generic": "Paracetamol",
-            "dose": "1 Tab",
-            "frequency": "TDS (3 times/day)",
-            "duration": "3 Days",
-            "total_qty": 9,
-            "instructions": "Post meals",
-            "confidence": 0.85
+            "drug_name": f"{match['generic_name']} {match['strength']} {match['dosage_form']}",
+            "generic": match["generic_name"],
+            "dose": fields["dose"],
+            "frequency": fields["frequency"],
+            "duration": fields["duration"],
+            "total_qty": quantity,
+            "instructions": fields.get("instructions", "")
         })
 
     return {
-        "model": "Clinical-NER-BioTransformer-v2.4",
-        "fhir_schema_version": "4.0.1",
+        "parser": "explicit-field-extraction",
         "extracted_items": parsed_items,
-        "drug_interaction_warnings": [
-            "⚠️ No major contraindications detected with patient's active profile."
-        ]
+        "rejected_lines": rejected_lines,
+        "warning": "This parser does not infer doses, quantities, interactions, or clinical safety. A qualified clinician must review all fields."
     }
 
 @app.post("/api/ai/match-medicine")
 def ai_match_medicine(payload: dict):
-    query = payload.get("query", "").strip()
-    brand_map = {
-        "dolo": ("Paracetamol", "500mg / 650mg Tab", "Analgesic / Antipyretic", "Safe - Standard NLEM generic"),
-        "calpol": ("Paracetamol", "500mg / 250mg Susp", "Analgesic / Antipyretic", "Safe - Pediatric standard"),
-        "crocin": ("Paracetamol", "500mg Tab", "Analgesic / Antipyretic", "Safe - Direct Match"),
-        "novamox": ("Amoxicillin", "500mg Cap", "Broad Spectrum Penicillin", "⚠️ Check for Penicillin Allergy"),
-        "mox": ("Amoxicillin", "500mg Cap", "Broad Spectrum Penicillin", "⚠️ Check for Penicillin Allergy"),
-        "glycomet": ("Metformin HCl", "500mg Tab", "Antidiabetic Biguanide", "Safe - Monitor renal function"),
-        "amlong": ("Amlodipine", "5mg Tab", "Antihypertensive Calcium Channel Blocker", "Safe - Standard"),
-        "cetzine": ("Cetirizine HCl", "10mg Tab", "Antihistamine / Antiallergic", "Safe - Non-sedating class"),
-        "asthalin": ("Salbutamol Inhaler", "100mcg/dose", "Short-acting Beta-2 Agonist", "Safe - Respiratory"),
-        "omez": ("Omeprazole", "20mg Cap", "Proton Pump Inhibitor", "Safe - Morning empty stomach"),
-        "prednisone": ("Prednisolone", "5mg Tab", "Corticosteroid", "🚨 LASA ALERT: Distinguish Prednisone vs Prednisolone!"),
-        "prednisolone": ("Prednisolone", "5mg Tab", "Corticosteroid", "🚨 LASA ALERT: Verified active metabolite")
-    }
+    query = str(payload.get("query", "")).strip().casefold()
+    if not query:
+        raise HTTPException(status_code=422, detail="Enter a medicine name")
 
-    q_clean = query.lower()
-    match_found = None
-    for k, v in brand_map.items():
-        if k in q_clean or q_clean in k:
-            match_found = {
-                "matched_generic": v[0],
-                "standard_strength": v[1],
-                "therapeutic_class": v[2],
-                "match_type": "High-Confidence Fuzzy Brand Match (Score: 0.96)",
-                "lasa_alert": v[3]
-            }
-            break
-
-    if not match_found:
-        match_found = {
-            "matched_generic": query.title(),
-            "standard_strength": "Standard NLEM formulation",
-            "therapeutic_class": "General Essential Drug",
-            "match_type": "Direct Generic Lookup",
-            "lasa_alert": "No LASA conflict detected"
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    medicines = [dict(row) for row in conn.execute(
+        "SELECT generic_name, brand_names, strength, dosage_form, category FROM medicines"
+    ).fetchall()]
+    conn.close()
+    match = next((
+        medicine for medicine in medicines
+        if query == medicine["generic_name"].casefold()
+        or query in [name.strip().casefold() for name in (medicine["brand_names"] or "").split(",")]
+    ), None)
+    if not match:
+        return {
+            "matched_generic": None,
+            "standard_strength": None,
+            "therapeutic_class": None,
+            "match_type": "No exact configured inventory match",
+            "manual_review_required": True
         }
-
-    return match_found
+    return {
+        "matched_generic": match["generic_name"],
+        "standard_strength": f"{match['strength']} {match['dosage_form']}",
+        "therapeutic_class": match["category"],
+        "match_type": "Exact configured inventory name or alias",
+        "manual_review_required": True
+    }
 
 @app.get("/api/ai/predict-shortage")
 def ai_predict_shortage():
@@ -814,37 +849,27 @@ def ai_predict_shortage():
 
     predictions = []
     for m in meds:
-        daily_consumption = max(5, int(m["buffer_threshold"] * 0.12))
-        days_remaining = round(m["current_stock"] / daily_consumption, 1)
-        lead_time_days = 7
-
-        urgency = "Healthy"
-        if days_remaining <= 5:
-            urgency = "CRITICAL_STOCKOUT_RISK"
-        elif days_remaining <= 12:
-            urgency = "REORDER_WARNING"
-
-        suggested_order_qty = max(0, (m["buffer_threshold"] * 3) - m["current_stock"])
+        stock_gap = max(0, m["buffer_threshold"] - m["current_stock"])
+        urgency = "OUT_OF_STOCK" if m["current_stock"] <= 0 else (
+            "BELOW_BUFFER" if stock_gap else "ABOVE_BUFFER"
+        )
 
         predictions.append({
             "medicine_id": m["id"],
             "generic_name": m["generic_name"],
             "category": m["category"],
             "current_stock": m["current_stock"],
-            "daily_run_rate": daily_consumption,
-            "days_of_supply_left": days_remaining,
-            "lead_time_days": lead_time_days,
+            "buffer_threshold": m["buffer_threshold"],
+            "quantity_to_buffer": stock_gap,
             "urgency_level": urgency,
-            "suggested_reorder_qty": suggested_order_qty,
-            "confidence_score": 0.94
         })
 
-    predictions.sort(key=lambda x: x["days_of_supply_left"])
+    predictions.sort(key=lambda x: x["quantity_to_buffer"], reverse=True)
     return {
-        "model": "XGBoost-TemporalFusion-Forecaster-v3",
+        "method": "Current stock compared with configured buffer threshold; this is not a demand or stockout forecast.",
         "analysis_date": datetime.datetime.now().strftime("%Y-%m-%d"),
         "total_medicines_analyzed": len(predictions),
-        "critical_items_count": len([p for p in predictions if p["urgency_level"] == "CRITICAL_STOCKOUT_RISK"]),
+        "below_buffer_count": len([p for p in predictions if p["quantity_to_buffer"] > 0]),
         "predictions": predictions
     }
 
@@ -868,8 +893,8 @@ def get_analytics():
     cursor.execute("SELECT COUNT(*) FROM medicines WHERE current_stock <= buffer_threshold")
     low_stock_count = cursor.fetchone()[0]
 
-    cursor.execute("SELECT COUNT(*) FROM notifications")
-    total_notifs = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM notifications WHERE status = 'Queued'")
+    queued_notifications = cursor.fetchone()[0]
 
     conn.close()
 
@@ -880,9 +905,7 @@ def get_analytics():
         "pending_queue": total_rx - dispensed_rx,
         "total_stock_units": total_stock_units,
         "low_stock_alerts": low_stock_count,
-        "notifications_sent": total_notifs,
-        "avg_dispensing_time_mins": 3.2,
-        "prescription_accuracy_pct": 99.8
+        "notifications_queued": queued_notifications,
     }
 
 @app.get("/api/reports/daily-hmis")
@@ -890,27 +913,26 @@ def get_daily_hmis_report():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM prescriptions ORDER BY created_at DESC")
+    cursor.execute("SELECT * FROM prescriptions WHERE date(created_at) = date('now', 'localtime') ORDER BY created_at DESC")
     all_rx = [dict(r) for r in cursor.fetchall()]
     cursor.execute("SELECT * FROM medicines ORDER BY current_stock ASC")
     all_meds = [dict(r) for r in cursor.fetchall()]
     conn.close()
 
     return {
-        "facility_name": "Sector 4 Primary Health Centre (PHC)",
-        "district": "Central District Healthcare Division",
+        "facility_name": None,
+        "district": None,
         "report_date": datetime.datetime.now().strftime("%Y-%m-%d"),
-        "total_opd_encounters": len(all_rx) + 24,
+        "total_opd_encounters": None,
         "total_e_prescriptions_generated": len(all_rx),
         "total_prescriptions_dispensed": len([r for r in all_rx if r["status"] == "Dispensed"]),
-        "syndromic_surveillance": {
-            "acute_respiratory_infections": 14,
-            "pyrexia_of_unknown_origin": 22,
-            "acute_diarrheal_disease": 8,
-            "hypertension_diabetes_ncd": 36
-        },
+        "syndromic_surveillance": None,
         "critical_drug_stockouts": [m["generic_name"] for m in all_meds if m["current_stock"] <= m["buffer_threshold"]],
-        "audit_compliance_hash": f"HMIS-SHA256-{uuid.uuid4().hex[:12].upper()}"
+        "audit_log_configured": False,
+        "limitations": [
+            "OPD encounter and syndromic surveillance data are not stored by this backend.",
+            "A cryptographic audit log is not configured."
+        ]
     }
 
 @app.get("/api/download-pptx")

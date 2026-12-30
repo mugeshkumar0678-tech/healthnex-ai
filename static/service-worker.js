@@ -1,9 +1,12 @@
-const CACHE_NAME = 'medisync-ai-v2.5';
+const CACHE_NAME = 'medisync-ai-v2.6';
 const ASSETS_TO_CACHE = [
   '/',
   '/static/index.html',
   '/static/styles.css',
   '/static/app.js',
+  '/static/vendor/tailwindcss.js',
+  '/static/vendor/lucide.min.js',
+  '/static/vendor/chart.umd.min.js',
   '/static/manifest.json',
   '/static/icons/icon-192.png',
   '/static/icons/icon-512.png',

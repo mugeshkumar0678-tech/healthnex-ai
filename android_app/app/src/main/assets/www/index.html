@@ -4,311 +4,921 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MediSync AI - Healthcare Management & Pharmacy Inventory System</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <style>
-    .slide-box { aspect-ratio: 16 / 9; }
-    .pulse-dot { animation: pulse 2s infinite ease-in-out; }
-    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(0.95); } 50% { opacity: 0.5; transform: scale(1.15); } }
-  </style>
+  <!-- Tailwind CSS CDN -->
+  <script src="/static/vendor/tailwindcss.js"></script>
+  <script src="/static/vendor/lucide.min.js"></script>
+  <script src="/static/vendor/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: { 800: '#0A2540', 900: '#0F172A' },
+            teal: { 500: '#00A3A6', 600: '#0D9488', 700: '#0F766E', 50: '#F0FDFA' },
+            blue: { 600: '#1976D2', 700: '#1E40AF', 50: '#EFF6FF' }
+          }
+        }
+      }
+    }
+  </script>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased p-4 md:p-6 min-h-screen flex flex-col">
+<body class="min-h-screen bg-slate-50 text-slate-800 flex flex-col antialiased">
 
-  <!-- Header -->
-  <header class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-    <div class="flex items-center space-x-3">
-      <div class="w-11 h-11 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold text-xl shadow-sm">
-        ✚
-      </div>
-      <div>
-        <div class="flex items-center space-x-2">
-          <span class="font-extrabold text-lg tracking-tight">MediSync<span class="text-teal-600">AI</span></span>
-          <span class="px-2 py-0.5 text-xs font-bold rounded bg-teal-50 text-teal-800 border border-teal-200">PHC Suite 2.5</span>
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-teal-600 to-blue-600 flex items-center justify-center text-white font-bold text-lg shadow-md">
+          <i data-lucide="activity" class="w-6 h-6"></i>
         </div>
-        <p class="text-xs text-slate-500">AI-Enabled Healthcare Management & Pharmacy Inventory System</p>
-      </div>
-    </div>
-
-    <!-- Live Badge & Quick Actions -->
-    <div class="flex items-center space-x-2">
-      <div class="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-dot"></span>
-        <span>WebSocket Real-Time Sync: &lt;200ms</span>
-      </div>
-      <a href="http://127.0.0.1:8000" target="_blank" class="bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold shadow-xs">
-        Open Full Server App (Port 8000) ↗
-      </a>
-    </div>
-  </header>
-
-  <!-- Navigation Tabs -->
-  <div class="flex space-x-1.5 overflow-x-auto pb-3 mb-4">
-    <button onclick="switchTab('slides')" id="t-btn-slides" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white shadow-xs">
-      📽️ 16-Slide Deck Viewer
-    </button>
-    <button onclick="switchTab('doctor')" id="t-btn-doctor" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-teal-50">
-      👨‍⚕️ Doctor Station
-    </button>
-    <button onclick="switchTab('pharmacy')" id="t-btn-pharmacy" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-teal-50">
-      💊 Pharmacy Dispensing
-    </button>
-    <button onclick="switchTab('inventory')" id="t-btn-inventory" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-teal-50">
-      📦 Live FEFO Inventory
-    </button>
-    <button onclick="switchTab('ai')" id="t-btn-ai" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-teal-50">
-      🤖 AI Intelligence Suite
-    </button>
-  </div>
-
-  <!-- TAB 1: 16-SLIDE PRESENTATION -->
-  <section id="tab-slides" class="tab-section block flex-1">
-    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-bold text-teal-700 uppercase tracking-wider" id="slide-cat">HACKATHON TECHNICAL SHOWCASE • TITLE SLIDE</span>
-        <div class="flex items-center space-x-2">
-          <button onclick="prevSlide()" class="px-3 py-1 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold hover:bg-teal-50">◀ Prev</button>
-          <span id="slide-num" class="text-xs font-mono font-bold px-2 py-1 bg-slate-100 rounded">01 / 16</span>
-          <button onclick="nextSlide()" class="px-3 py-1 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold hover:bg-teal-50">Next ▶</button>
-        </div>
-      </div>
-
-      <!-- Slide Display Canvas -->
-      <div class="slide-box bg-slate-900 text-white rounded-xl p-6 flex flex-col justify-between shadow-inner" id="slide-content">
-        <!-- Rendered via JS -->
-      </div>
-
-      <!-- Speaker Notes -->
-      <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs">
-        <strong class="text-teal-700">🎤 Speaker Defense Highlights:</strong>
-        <p id="speaker-note" class="text-slate-600 mt-1">MediSync AI unites 6-digit RFID/QR patient identification, clinical e-prescriptions, and FEFO inventory tracking for government healthcare facilities.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 2: DOCTOR STATION -->
-  <section id="tab-doctor" class="tab-section hidden">
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
-      <div class="md:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-        <h3 class="font-bold text-sm text-slate-900">Patient Lookup &amp; EHR Tap-In</h3>
-        <div class="flex space-x-2">
-          <input type="text" id="doc-search" value="849201" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs flex-1 font-mono font-bold">
-          <button onclick="demoLoadPatient()" class="bg-teal-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Fetch Profile</button>
-        </div>
-        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1.5" id="doc-patient-profile">
-          <div class="font-bold text-slate-900 text-sm">Ramesh Kumar (48 / M) <span class="bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded text-[10px]">O+</span></div>
-          <div><span class="text-slate-400">6-Digit ID:</span> <strong class="text-teal-700 font-mono">849201</strong> | <span class="text-slate-400">RFID:</span> E280-1160-7A89</div>
-          <div><span class="text-slate-400">Chronic Flags:</span> Type 2 Diabetes, Mild Hypertension</div>
-          <div class="p-2 bg-rose-50 border border-rose-200 rounded text-rose-900 font-bold">⚠️ Allergy: Penicillin (Severe)</div>
-          <div class="text-[11px] text-slate-500">Vitals: BP 130/85 | Pulse 76 bpm | SpO2 98%</div>
-        </div>
-
-        <div class="p-3 bg-teal-50 border border-teal-200 rounded-xl text-xs space-y-2">
-          <div class="font-bold text-teal-900">✨ AI Prescription Dictation (Model 1 NER)</div>
-          <input type="text" id="ai-dict-input" value="PCM 500 tid 3d and Metformin 500 bd 30d" class="w-full border border-slate-300 rounded p-1.5 text-xs">
-          <button onclick="demoAIParse()" class="w-full bg-teal-700 text-white font-bold py-1 rounded text-xs">AI Auto-Extract into Prescription</button>
-        </div>
-      </div>
-
-      <div class="md:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-          <h3 class="font-black text-sm text-slate-900">E-Prescription Builder</h3>
-          <span class="text-xs text-slate-500">Dr. A. Sharma, MD (Cabin 3)</span>
-        </div>
-        <div class="text-xs space-y-2" id="doc-rx-list">
-          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
-            <div>
-              <strong>Paracetamol 500mg Tab</strong> (1 Tab - TDS x 3 Days)
-              <div class="text-[10px] text-teal-700 font-semibold">Live Stock: 4,250 Available (Rack A-01)</div>
-            </div>
-            <span class="font-mono font-bold text-teal-700">9 Tabs</span>
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="font-black text-lg text-slate-900 tracking-tight">MediSync<span class="text-teal-600">AI</span></span>
+            <span class="px-2 py-0.5 text-xs font-bold rounded bg-teal-50 text-teal-700 border border-teal-200">PHC Suite 2.5</span>
           </div>
-          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
-            <div>
-              <strong>Metformin HCl 500mg Tab</strong> (1 Tab - BD x 30 Days)
-              <div class="text-[10px] text-teal-700 font-semibold">Live Stock: 2,100 Available (Rack C-02)</div>
-            </div>
-            <span class="font-mono font-bold text-teal-700">60 Tabs</span>
-          </div>
+          <p class="text-[11px] text-slate-500 font-medium">Patient, prescription, and inventory management</p>
         </div>
-        <button onclick="demoSignRx()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md">
-          Digitally Sign &amp; Dispatch to Pharmacy (&lt;200ms WebSocket)
+      </div>
+
+      <!-- Live Sync Status & Actions -->
+      <div class="flex items-center space-x-3">
+        <div class="hidden sm:flex items-center space-x-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-dot"></span>
+          <span id="backend-connection-status">Checking API connection...</span>
+        </div>
+
+        <button onclick="openBackendSettings()" class="flex items-center space-x-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-lg text-xs font-bold transition">
+          <i data-lucide="settings-2" class="w-4 h-4 text-teal-600"></i>
+          <span>API Server</span>
+        </button>
+
+        <button onclick="openRegistrationModal()" class="flex items-center space-x-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-lg text-xs font-bold transition">
+          <i data-lucide="user-plus" class="w-4 h-4 text-teal-600"></i>
+          <span>+ Register Patient</span>
+        </button>
+
+        <button id="download-pptx-button" onclick="downloadPPTX()" class="flex items-center space-x-2 bg-gradient-to-r from-blue-600 to-teal-600 hover:from-blue-700 hover:to-teal-700 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Download 16-Slide PPTX</span>
         </button>
       </div>
     </div>
-  </section>
 
-  <!-- TAB 3: PHARMACY DISPENSING -->
-  <section id="tab-pharmacy" class="tab-section hidden">
-    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+    <!-- Navigation Tabs Bar -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-100 flex space-x-1 overflow-x-auto py-2">
+      <button onclick="switchTab('presentation')" id="tab-btn-presentation" class="tab-btn px-3 py-1.5 rounded-md text-xs font-bold flex items-center space-x-1.5 text-slate-600 hover:bg-slate-100">
+        <i data-lucide="presentation" class="w-4 h-4"></i>
+        <span>Technical Showcase</span>
+      </button>
+      <button onclick="switchTab('doctor')" id="tab-btn-doctor" class="tab-btn px-3 py-1.5 rounded-md text-xs font-bold flex items-center space-x-1.5 bg-slate-900 text-white shadow-sm">
+        <i data-lucide="stethoscope" class="w-4 h-4"></i>
+        <span>Doctor Station</span>
+      </button>
+      <button onclick="switchTab('pharmacy')" id="tab-btn-pharmacy" class="tab-btn px-3 py-1.5 rounded-md text-xs font-bold flex items-center space-x-1.5 text-slate-600 hover:bg-slate-100 relative">
+        <i data-lucide="pill" class="w-4 h-4"></i>
+        <span>Pharmacy Dispensing</span>
+        <span id="pharmacy-badge" class="ml-1 px-1.5 py-0.2 bg-rose-500 text-white rounded-full text-[10px] hidden">0</span>
+      </button>
+      <button onclick="switchTab('inventory')" id="tab-btn-inventory" class="tab-btn px-3 py-1.5 rounded-md text-xs font-bold flex items-center space-x-1.5 text-slate-600 hover:bg-slate-100">
+        <i data-lucide="boxes" class="w-4 h-4"></i>
+        <span>Live FEFO Inventory</span>
+      </button>
+      <button onclick="switchTab('ocr')" id="tab-btn-ocr" class="tab-btn px-3 py-1.5 rounded-md text-xs font-bold flex items-center space-x-1.5 text-slate-600 hover:bg-slate-100">
+        <i data-lucide="scan-text" class="w-4 h-4"></i>
+        <span>Challan Review</span>
+      </button>
+      <button onclick="switchTab('ai-suite')" id="tab-btn-ai-suite" class="tab-btn px-3 py-1.5 rounded-md text-xs font-bold flex items-center space-x-1.5 text-slate-600 hover:bg-slate-100">
+        <i data-lucide="cpu" class="w-4 h-4"></i>
+        <span>Prescription & Inventory Tools</span>
+      </button>
+      <button onclick="switchTab('analytics')" id="tab-btn-analytics" class="tab-btn px-3 py-1.5 rounded-md text-xs font-bold flex items-center space-x-1.5 text-slate-600 hover:bg-slate-100">
+        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+        <span>Operations Analytics</span>
+      </button>
+      <button onclick="switchTab('patient-app')" id="tab-btn-patient-app" class="tab-btn px-3 py-1.5 rounded-md text-xs font-bold flex items-center space-x-1.5 text-slate-600 hover:bg-slate-100">
+        <i data-lucide="smartphone" class="w-4 h-4"></i>
+        <span>Patient Notification Queue</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+
+    <!-- ============================================================== -->
+    <!-- TAB 1: 16-SLIDE TECHNICAL SHOWCASE PRESENTATION VIEWER -->
+    <!-- ============================================================== -->
+    <div id="tab-presentation" class="tab-content hidden">
+      <div class="flex items-center justify-between mb-4">
         <div>
-          <h3 class="font-black text-base text-slate-900">Live Pharmacy Dispensing Terminal</h3>
-          <p class="text-xs text-slate-500">Real-time incoming queue with double barcode verification and FEFO stock deduction.</p>
+          <h2 class="text-xl font-black text-slate-900 flex items-center space-x-2">
+            <span>📽️ Hackathon Technical Showcase (16:9 Widescreen Deck)</span>
+          </h2>
+          <p class="text-xs text-slate-500 font-medium">Conforms to all 16 technical requirements with structured architecture and defense notes.</p>
         </div>
-        <span class="px-2.5 py-1 bg-teal-100 text-teal-800 rounded-full text-xs font-bold">1 Active in Queue</span>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-          <div class="font-bold text-slate-900 text-sm">Prescription #RX-20260906-001</div>
-          <div>Patient: <strong>Ramesh Kumar (ID: 849201)</strong> | Age: 48 Y / Male</div>
-          <div>Diagnosis: <strong>Seasonal Viral Pyrexia with acute myalgia</strong></div>
-          <div class="p-2 bg-emerald-50 border border-emerald-200 rounded text-emerald-800 font-bold">
-            ✓ Barcode Scan Verified: All batches matched
-          </div>
-        </div>
-
-        <div class="p-4 bg-teal-50 border border-teal-200 rounded-xl space-y-3 flex flex-col justify-between">
-          <div>
-            <div class="font-bold text-teal-900">Dispensing Actions</div>
-            <p class="text-slate-600 text-[11px] mt-1">1-Click confirmation deducts live batch stock and triggers bilingual dosage instructions via WhatsApp &amp; SMS.</p>
-          </div>
-          <button onclick="demoDispense()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg text-xs shadow-sm">
-            Confirm Dispense &amp; Deduct Live Stock
+        <div class="flex items-center space-x-2">
+          <button onclick="prevSlide()" class="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-xs">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
           </button>
+          <span id="slide-counter-badge" class="px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold text-slate-800">Slide 1 of 16</span>
+          <button onclick="nextSlide()" class="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-xs">
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+          </button>
+          <select id="slide-picker" onchange="goToSlide(parseInt(this.value))" class="ml-2 border border-slate-200 rounded-lg text-xs p-2 bg-white font-semibold">
+            <!-- Populated via JS -->
+          </select>
+        </div>
+      </div>
+
+      <!-- 16:9 Aspect Ratio Slide Viewport -->
+      <div class="slide-viewport bg-white p-6 flex flex-col justify-between" id="slide-canvas">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Speaker Notes & Technical Defense Criteria -->
+      <div class="mt-4 p-4 rounded-xl bg-slate-900 text-slate-200 border border-slate-800 flex items-start space-x-3 shadow-md">
+        <div class="p-2 rounded-lg bg-teal-900/50 text-teal-400 mt-0.5 shrink-0">
+          <i data-lucide="mic" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-teal-400">Speaker Notes & Hackathon Defense Highlights:</h4>
+          <p id="speaker-notes-content" class="text-xs text-slate-300 mt-1 leading-relaxed">
+            Slide 1: Introducing MediSync AI, an end-to-end digital health and pharmacy ecosystem designed for Primary Healthcare Centres (PHCs) and Government Hospitals. Built to eliminate paper bottlenecks, prevent dispensing errors, and stop stockouts before they happen.
+          </p>
         </div>
       </div>
     </div>
-  </section>
 
-  <!-- TAB 4: LIVE INVENTORY -->
-  <section id="tab-inventory" class="tab-section hidden">
-    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-      <h3 class="font-black text-base text-slate-900">Real-Time Medicine Stock &amp; FEFO Ledger</h3>
-      <div class="border border-slate-200 rounded-xl overflow-hidden text-xs">
-        <table class="w-full text-left">
-          <thead class="bg-slate-100 font-bold text-slate-700">
-            <tr>
-              <th class="p-2.5">Medicine Name</th>
-              <th class="p-2.5">Category</th>
-              <th class="p-2.5">Batch ID</th>
-              <th class="p-2.5">Expiry Date</th>
-              <th class="p-2.5">Current Stock</th>
-              <th class="p-2.5">Status</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            <tr>
-              <td class="p-2.5 font-bold">Paracetamol 500mg Tab</td>
-              <td class="p-2.5 text-slate-600">Analgesic</td>
-              <td class="p-2.5 font-mono">BTH-2026-08A</td>
-              <td class="p-2.5">12/2027</td>
-              <td class="p-2.5 font-black text-teal-700" id="inv-pcm">4,250</td>
-              <td class="p-2.5"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold text-[10px]">● Healthy</span></td>
-            </tr>
-            <tr>
-              <td class="p-2.5 font-bold">Amoxicillin 500mg Cap</td>
-              <td class="p-2.5 text-slate-600">Antibiotic</td>
-              <td class="p-2.5 font-mono">BTH-2025-11F</td>
-              <td class="p-2.5">06/2026</td>
-              <td class="p-2.5 font-black text-amber-700">180</td>
-              <td class="p-2.5"><span class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold text-[10px]">▲ Low Stock</span></td>
-            </tr>
-            <tr>
-              <td class="p-2.5 font-bold">Cetirizine HCl 10mg Tab</td>
-              <td class="p-2.5 text-slate-600">Antihistamine</td>
-              <td class="p-2.5 font-mono">BTH-2025-09B</td>
-              <td class="p-2.5">03/2026</td>
-              <td class="p-2.5 font-black text-rose-700">45</td>
-              <td class="p-2.5"><span class="px-2 py-0.5 bg-rose-100 text-rose-800 rounded font-bold text-[10px]">✖ Critical Alert</span></td>
-            </tr>
-          </tbody>
-        </table>
+    <!-- ============================================================== -->
+    <!-- TAB 2: DOCTOR STATION -->
+    <!-- ============================================================== -->
+    <div id="tab-doctor" class="tab-content block">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Column: Patient Identification & Profile -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="health-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-sm text-slate-900 flex items-center space-x-2">
+                <i data-lucide="credit-card" class="w-4 h-4 text-teal-600"></i>
+                <span>Patient Identification</span>
+              </h3>
+              <span class="text-[10px] bg-teal-50 text-teal-700 px-2 py-0.5 rounded font-bold border border-teal-200">6-Digit / RFID / QR</span>
+            </div>
+
+            <div class="flex space-x-2 mb-3">
+              <input type="text" id="patient-search-input" placeholder="Enter patient ID, RFID, ABHA ID, or phone" class="flex-1 text-xs border border-slate-200 rounded-lg px-3 py-2 font-mono font-bold focus:ring-2 focus:ring-teal-500 focus:outline-none">
+              <button onclick="fetchPatientDetails()" class="bg-slate-900 text-white px-3.5 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 flex items-center space-x-1 shadow-xs">
+                <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                <span>Fetch</span>
+              </button>
+            </div>
+
+            <!-- Patient Profile & Vitals Card -->
+            <div id="active-patient-card" class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-2.5">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <div>
+                  <span class="font-black text-sm text-slate-900" id="pat-name">No patient selected</span>
+                  <span class="ml-2 text-slate-500 font-medium" id="pat-age-gender"></span>
+                </div>
+                <span class="font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200" id="pat-blood"></span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-[11px]">
+                <div><span class="text-slate-400">6-Digit ID:</span> <strong id="pat-id" class="text-teal-700 font-mono"></strong></div>
+                <div><span class="text-slate-400">Phone:</span> <span id="pat-phone" class="font-mono"></span></div>
+              </div>
+              <div class="text-[11px]">
+                <span class="text-slate-400">Chronic Flags:</span>
+                <span id="pat-chronic" class="font-semibold text-slate-800">—</span>
+              </div>
+
+              <!-- Severe Allergy Banner -->
+              <div class="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-900 font-semibold text-[11px] flex items-center space-x-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0"></i>
+                <span><strong>Allergy Alert:</strong> <span id="pat-allergies" class="text-rose-700 font-bold">—</span></span>
+              </div>
+
+              <!-- Vitals Strip -->
+              <div class="p-2.5 bg-white border border-slate-200 rounded-lg grid grid-cols-3 gap-2 text-center text-[10px]">
+                <div><span class="text-slate-400 block">BP</span><strong class="text-slate-800" id="pat-bp">—</strong></div>
+                <div><span class="text-slate-400 block">Pulse</span><strong class="text-slate-800" id="pat-pulse">—</strong></div>
+                <div><span class="text-slate-400 block">SpO2</span><strong class="text-slate-800" id="pat-spo2">—</strong></div>
+              </div>
+
+              <!-- Smart Health Card Button -->
+              <button onclick="openSmartCardModal()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-800 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center space-x-1">
+                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                <span>View & Print Smart Health Card (QR)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- AI Clinical Dictation / NER Structurer Box -->
+          <div class="health-card p-5 border-teal-200 bg-gradient-to-b from-white to-teal-50/20">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-bold text-sm text-slate-900 flex items-center space-x-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-teal-600"></i>
+                <span>AI Prescription NLP Structurer</span>
+              </h3>
+              <span class="text-[10px] bg-teal-100 text-teal-800 px-2 py-0.5 rounded font-bold">Structured text</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mb-2">Enter explicit prescription fields; no dose or quantity is inferred:</p>
+            <textarea id="ai-nlp-input" rows="2" class="w-full text-xs p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none mb-2" placeholder="drug=Paracetamol; dose=1 tablet; frequency=twice daily; duration=3 days; quantity=6"></textarea>
+            <button onclick="runAINLPStructurer()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs py-2 rounded-lg flex items-center justify-center space-x-1.5 shadow-sm">
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+              <span>Parse explicit fields into prescription items</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Column: E-Prescription Builder with Live Stock -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="health-card p-5">
+            <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="font-black text-base text-slate-900">E-Prescription & Clinical Decision Station</h3>
+                <p class="text-xs text-slate-500">Stock is read from the backend. Clinicians must independently verify allergies, interactions, and treatment decisions.</p>
+              </div>
+              <div class="text-right">
+                <label for="doctor-name-input" class="text-[11px] text-slate-500 block font-medium">Prescriber name</label>
+                <input id="doctor-name-input" type="text" autocomplete="name" placeholder="Enter prescriber name" class="mt-1 w-48 text-xs border border-slate-200 rounded-lg px-2 py-1.5">
+                <label for="doctor-cabin-input" class="mt-2 text-[11px] text-slate-500 block font-medium">Clinic / cabin</label>
+                <input id="doctor-cabin-input" type="text" placeholder="Enter clinic or cabin" class="mt-1 w-48 text-xs border border-slate-200 rounded-lg px-2 py-1.5">
+              </div>
+            </div>
+
+            <!-- Diagnosis Input -->
+            <div class="mb-4">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Clinical Diagnosis & Findings:</label>
+              <input type="text" id="rx-diagnosis-input" placeholder="Enter diagnosis" class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 font-medium focus:ring-2 focus:ring-teal-500">
+            </div>
+
+            <!-- Medicine Selection Form with Live Stock Check -->
+            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl mb-4">
+              <span class="text-xs font-bold text-slate-800 block mb-2">➕ Add Generic / Brand Medicine Item:</span>
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-2">
+                <div class="md:col-span-4">
+                  <select id="rx-med-select" onchange="onMedSelectChange()" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white font-semibold">
+                    <!-- Populated dynamically -->
+                  </select>
+                </div>
+                <div class="md:col-span-2">
+                  <input type="text" id="rx-dose-input" placeholder="Dose" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 font-medium">
+                </div>
+                <div class="md:col-span-3">
+                  <select id="rx-freq-select" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-white font-medium">
+                    <option value="" selected disabled>Select schedule</option>
+                    <option value="TDS (3 times/day)">TDS (3 times/day)</option>
+                    <option value="BD (Twice daily)">BD (Twice daily)</option>
+                    <option value="OD (Once morning)">OD (Once morning)</option>
+                    <option value="HS (Bedtime)">HS (Bedtime)</option>
+                    <option value="SOS / PRN (As needed)">SOS (As needed)</option>
+                  </select>
+                </div>
+                <div class="md:col-span-1">
+                  <input type="text" id="rx-dur-input" placeholder="Duration" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 font-medium">
+                </div>
+                <div class="md:col-span-1">
+                  <input type="number" id="rx-qty-input" min="1" step="1" placeholder="Qty" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 font-medium">
+                </div>
+                <div class="md:col-span-1">
+                  <button onclick="addRxItem()" class="w-full h-full bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center font-bold text-sm shadow-xs">
+                    +
+                  </button>
+                </div>
+                <div class="md:col-span-12">
+                  <input type="text" id="rx-instructions-input" placeholder="Optional prescriber instructions" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 font-medium">
+                </div>
+              </div>
+              <div id="rx-live-stock-indicator" class="mt-2 text-[11px] text-teal-700 font-semibold flex items-center space-x-1">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                <span>Pharmacy Live Stock: <strong>4,250 Units Available (Batch BTH-2026-08A, Exp 12/2027)</strong></span>
+              </div>
+            </div>
+
+            <!-- Prescribed Items Table -->
+            <div class="border border-slate-200 rounded-xl overflow-hidden mb-4">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-700 font-bold">
+                  <tr>
+                    <th class="p-2.5">Medicine Name</th>
+                    <th class="p-2.5">Dose</th>
+                    <th class="p-2.5">Frequency</th>
+                    <th class="p-2.5">Duration</th>
+                    <th class="p-2.5">Total Qty</th>
+                    <th class="p-2.5">Instructions</th>
+                    <th class="p-2.5 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="rx-items-table-body" class="divide-y divide-slate-100">
+                  <!-- Rendered dynamically -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Action Buttons: Digital Sign & WebSocket Real-time Dispatch -->
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+              <div class="text-xs text-slate-500 flex items-center space-x-1.5">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                <span>Backend records prescriptions; no e-signature or clinical safety validation is configured.</span>
+              </div>
+              <button onclick="signAndDispatchPrescription()" class="bg-gradient-to-r from-teal-600 to-blue-600 hover:from-teal-700 hover:to-blue-700 text-white font-bold px-6 py-2.5 rounded-lg text-xs flex items-center space-x-2 shadow-md transition">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>Submit prescription to pharmacy queue</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
-  </section>
 
-  <!-- TAB 5: AI INTELLIGENCE LAB -->
-  <section id="tab-ai" class="tab-section hidden">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-      <div class="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-2">
-        <span class="font-bold text-blue-700 uppercase tracking-wider text-[10px]">AI Model 1: Clinical NER</span>
-        <h4 class="font-bold text-sm">Prescription Shorthand Structurer</h4>
-        <p class="text-slate-500 text-[11px]">Converts doctor dictations into FHIR JSON schema.</p>
-        <div class="p-2 bg-slate-900 text-emerald-400 font-mono text-[10px] rounded">
-          { "drug": "Paracetamol", "dose": "500mg", "freq": "TDS", "days": 3, "confidence": 0.98 }
+    <!-- ============================================================== -->
+    <!-- TAB 3: PHARMACY DISPENSING COUNTER -->
+    <!-- ============================================================== -->
+    <div id="tab-pharmacy" class="tab-content hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left: Real-Time Incoming Dispensing Queue -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="health-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="font-bold text-sm text-slate-900">Live Dispensing Queue</h3>
+                <p class="text-xs text-slate-500">Real-time WebSocket feed from OPD consultation cabins</p>
+              </div>
+              <span id="queue-count-pill" class="badge-teal px-2.5 py-0.5 rounded text-xs font-bold">0 Pending</span>
+            </div>
+
+            <div id="pharmacy-queue-list" class="space-y-3">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-2">
-        <span class="font-bold text-teal-700 uppercase tracking-wider text-[10px]">AI Model 2: Knowledge Graph</span>
-        <h4 class="font-bold text-sm">Brand-to-Generic &amp; LASA Resolver</h4>
-        <p class="text-slate-500 text-[11px]">Resolves brand names and distinguishes look-alike sound-alike drugs.</p>
-        <div class="p-2 bg-slate-900 text-teal-300 font-mono text-[10px] rounded">
-          { "input": "Dolo 650", "generic": "Paracetamol (650mg)", "lasa_safety": "Passed" }
+
+        <!-- Right: Dispensing Confirmation & Barcode Verification Terminal -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="health-card p-5" id="dispense-detail-panel">
+            <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="font-black text-base text-slate-900" id="disp-patient-title">Select a prescription</h3>
+                <p class="text-xs text-slate-500 font-medium" id="disp-doctor-subtitle"></p>
+              </div>
+              <span class="badge-blue px-3 py-1 rounded-full text-xs font-bold" id="disp-status-chip">No prescription selected</span>
+            </div>
+
+            <!-- Patient Info Strip -->
+            <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl mb-4 text-xs grid grid-cols-3 gap-2">
+              <div><span class="text-slate-400">Patient:</span> <strong id="disp-pat-name">—</strong></div>
+              <div><span class="text-slate-400">6-Digit ID:</span> <strong class="text-teal-700 font-mono" id="disp-pat-id">—</strong></div>
+              <div><span class="text-slate-400">Allergies:</span> <span class="text-rose-700 font-bold" id="disp-pat-allergies">—</span></div>
+            </div>
+
+            <!-- Medicines selected for FEFO dispensing -->
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Prescribed items · FEFO batch selection occurs at confirmation</h4>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl overflow-hidden mb-4">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-700 font-bold">
+                  <tr>
+                    <th class="p-2.5">Medicine & Strength</th>
+                    <th class="p-2.5">Dosage / Schedule</th>
+                    <th class="p-2.5">Qty</th>
+                    <th class="p-2.5">Batch / FEFO Exp</th>
+                  </tr>
+                </thead>
+                <tbody id="dispense-items-table-body" class="divide-y divide-slate-100">
+                  <!-- Rendered dynamically -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Confirmation & Action Box -->
+            <div class="p-4 bg-teal-50/60 border border-teal-200 rounded-xl flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold text-slate-800">Pharmacist</div>
+                <div class="text-xs text-slate-600 font-medium">Staff identity is not authenticated by this application.</div>
+                <div class="text-[11px] text-teal-700 font-semibold mt-1">FEFO inventory deduction and a patient notification queue entry are created on confirmation.</div>
+              </div>
+              <div class="flex items-center space-x-2">
+                <button onclick="openBilingualLabelModal()" class="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs px-3 py-2.5 rounded-lg shadow-xs">
+                  🖨️ Label
+                </button>
+                <button onclick="confirmDispensingNow()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-lg flex items-center space-x-1.5 shadow transition">
+                  <i data-lucide="check-check" class="w-4 h-4"></i>
+                  <span>Confirm Dispense & Deduct Stock</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-  </section>
 
-  <script>
-    const slides = [
-      { cat: "HACKATHON TECHNICAL SHOWCASE • TITLE SLIDE", title: "AI-Enabled Healthcare Management & Pharmacy Inventory System", desc: "Next-generation digital health, real-time prescription sync, OCR challan ingestion, and shortage forecasting for public health facilities.", note: "Introducing MediSync AI for primary healthcare centres and district hospitals." },
-      { cat: "PROBLEM CONTEXT & PUBLIC HEALTH BOTTLENECKS", title: "Current Healthcare Challenges in Government Hospitals", desc: "500+ daily OPD loads, 2-3 hour wait times, illegible handwritten prescriptions, and surprise medicine stockouts.", note: "Current manual paper pathways lead to frequent dispensing errors and stockout blind spots." },
-      { cat: "SYSTEM ARCHITECTURE & VALUE PROPOSITION", title: "Integrated Digital Healthcare Platform Overview", desc: "Unifies Reception, Consultation, AI Engines, Pharmacy, and Patients into one sub-second real-time loop.", note: "Three core pillars: Smart Patient Identification, Clinical Dispensing Sync, and AI Backend Intelligence." },
-      { cat: "PATIENT IDENTITY & ACCESS LAYER", title: "Six-Digit Patient ID with QR & RFID/NFC", desc: "Dual 13.56 MHz RFID tap (<0.5s latency), 2D QR codes, and 6-digit verbal lookup ID (e.g. 849201).", note: "Offline-capable caching ensures continuous operation even during internet drops in rural PHCs." },
-      { cat: "DOCTOR CONSULTATION STATION", title: "Doctor Prescription Workflow & Decision Support", desc: "1-Tap patient profile fetch, generic drug autocomplete, real-time pharmacy stock visibility, and allergy checks.", note: "Doctors maintain complete clinical authority while benefiting from real-time stock checks." },
-      { cat: "COMMUNICATION ARCHITECTURE", title: "Doctor-to-Pharmacist Real-Time Synchronization", desc: "Full-duplex WebSocket message broker transferring prescriptions in <200ms with SHA-256 audit ledger.", note: "Eliminates paper slip handoffs and prevents race conditions with atomic stock reservations." },
-      { cat: "INVENTORY INTELLIGENCE", title: "Real-Time Medicine Stock & FEFO Management", desc: "First-Expiry-First-Out batch priority, automated threshold alerts, and 40% reduction in drug wastage.", note: "Proactive tracking prevents near-expiry waste and ensures essential medicines are always stocked." },
-      { cat: "AI AUTOMATION", title: "AI OCR for Government Stock Papers & Invoices", desc: "LayoutLMv3 multi-engine OCR extracting drug names, batches, expiries, and rates with human-in-the-loop review.", note: "Saves 92% of manual data entry time and prevents typographical batch errors." }
-    ];
-
-    let cur = 0;
-    function render() {
-      const s = slides[cur];
-      document.getElementById('slide-cat').innerText = s.cat;
-      document.getElementById('slide-num').innerText = `${(cur + 1).toString().padStart(2, '0')} / ${slides.length.toString().padStart(2, '0')}`;
-      document.getElementById('speaker-note').innerText = s.note;
-      document.getElementById('slide-content').innerHTML = `
-        <div class="border-b border-slate-700 pb-3">
-          <span class="text-[10px] font-bold text-teal-400 uppercase tracking-widest">${s.cat}</span>
-          <h2 class="text-2xl font-black mt-1 text-white">${s.title}</h2>
+    <!-- ============================================================== -->
+    <!-- TAB 4: LIVE FEFO INVENTORY -->
+    <!-- ============================================================== -->
+    <div id="tab-inventory" class="tab-content hidden">
+      <div class="health-card p-5">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-black text-base text-slate-900">Real-Time Medicine Stock & FEFO Batch Ledger</h3>
+            <p class="text-xs text-slate-500">Atomic inventory state linked with consultation rooms and dispensing counters.</p>
+          </div>
+          <div class="flex items-center space-x-2 w-full sm:w-auto">
+            <input type="text" id="inv-search" onkeyup="filterInventoryTable()" placeholder="Search medicine, batch, category..." class="text-xs border border-slate-200 rounded-lg px-3 py-2 flex-1 sm:w-64 focus:ring-2 focus:ring-teal-500">
+            <button onclick="openAddBatchModal()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-3 py-2 rounded-lg flex items-center space-x-1 shrink-0">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add Batch</span>
+            </button>
+          </div>
         </div>
-        <p class="text-slate-300 text-sm leading-relaxed my-auto py-4">${s.desc}</p>
-        <div class="pt-3 border-t border-slate-700 text-[10px] text-slate-400 flex items-center justify-between">
-          <span>MediSync AI • PHC Suite 2.5</span>
-          <span>National HealthTech Hackathon 2026</span>
+
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-700 font-bold">
+              <tr>
+                <th class="p-3">Generic Name</th>
+                <th class="p-3">Common Brands</th>
+                <th class="p-3">Category</th>
+                <th class="p-3">Batch ID</th>
+                <th class="p-3">Expiry Date (FEFO)</th>
+                <th class="p-3">Current Stock</th>
+                <th class="p-3">Buffer Threshold</th>
+                <th class="p-3">Location</th>
+                <th class="p-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table-body" class="divide-y divide-slate-100">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
         </div>
-      `;
-    }
+      </div>
+    </div>
 
-    function nextSlide() { if (cur < slides.length - 1) { cur++; render(); } }
-    function prevSlide() { if (cur > 0) { cur--; render(); } }
+    <!-- ============================================================== -->
+    <!-- TAB 5: STORED CHALLAN REVIEW -->
+    <!-- ============================================================== -->
+    <div id="tab-ocr" class="tab-content hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-    function switchTab(t) {
-      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
-      document.querySelectorAll('.tab-btn').forEach(el => {
-        el.classList.remove('bg-teal-600', 'text-white');
-        el.classList.add('bg-white', 'text-slate-700');
-      });
-      const target = document.getElementById(`tab-${t}`);
-      const btn = document.getElementById(`t-btn-${t}`);
-      if (target && btn) {
-        target.classList.remove('hidden');
-        btn.classList.add('bg-teal-600', 'text-white');
-        btn.classList.remove('bg-white', 'text-slate-700');
-      }
-    }
+        <!-- Left: Stored challan details -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="health-card p-5">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-bold text-sm text-slate-900 flex items-center space-x-2">
+                <i data-lucide="file-text" class="w-4 h-4 text-teal-600"></i>
+                <span>Government Stock Challan / Invoice</span>
+              </h3>
+              <span class="text-[10px] bg-teal-100 text-teal-800 px-2 py-0.5 rounded font-bold">Backend records</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">Review and approve challans already stored by the backend. This repository does not include document upload or OCR extraction.</p>
 
-    function demoLoadPatient() {
-      alert("Loaded Patient Profile: Ramesh Kumar (ID: 849201)");
-    }
+            <div class="mb-3">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Stored challan:</label>
+              <select id="challan-preset-select" onchange="onChallanPresetChange()" class="w-full text-xs border border-slate-200 rounded-lg p-2 bg-white font-medium">
+                <option value="">Loading stored challans...</option>
+              </select>
+            </div>
 
-    function demoAIParse() {
-      alert("AI Model 1 NER: Extracted Paracetamol 500mg (TDS x 3d) & Metformin 500mg (BD x 30d)!");
-    }
+            <div id="challan-preview-box" class="relative bg-slate-900 rounded-xl p-4 text-white font-mono text-[11px] leading-relaxed border border-slate-700 shadow-inner">
+              No stored challan selected.
+            </div>
 
-    function demoSignRx() {
-      alert("Prescription Digitally Signed! Dispatched to Pharmacy Queue in <200ms via WebSockets.");
-      switchTab('pharmacy');
-    }
+            <div class="mt-4 flex space-x-2">
+              <button onclick="loadChallans()" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2 rounded-lg flex items-center justify-center space-x-1.5 shadow-xs">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>Refresh from backend</span>
+              </button>
+            </div>
+          </div>
+        </div>
 
-    function demoDispense() {
-      alert("Dispensing Confirmed! Live stock deducted via FEFO and bilingual SMS instructions sent to patient.");
-      document.getElementById('inv-pcm').innerText = "4,241";
-      switchTab('inventory');
-    }
+        <!-- Right: Human-in-the-Loop Review Table -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="health-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="font-black text-base text-slate-900">Review stored inventory items</h3>
+                <p class="text-xs text-slate-500">Only batches matching an existing medicine and batch number can be added to stock.</p>
+              </div>
+              <span class="badge-amber px-2.5 py-1 rounded text-xs font-bold" id="challan-status-badge">No challan selected</span>
+            </div>
 
-    render();
-  </script>
+            <div class="border border-slate-200 rounded-xl overflow-hidden mb-4">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-700 font-bold">
+                  <tr>
+                    <th class="p-2.5">Medicine</th>
+                    <th class="p-2.5">Batch ID</th>
+                    <th class="p-2.5">Expiry Date</th>
+                    <th class="p-2.5">Quantity</th>
+                    <th class="p-2.5">Rate (₹)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100" id="ocr-extracted-tbody">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="flex items-center justify-between p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+              <span class="text-xs text-slate-700 font-medium">Items: <strong id="ocr-summary-units">—</strong> | Value: <strong id="ocr-summary-val">—</strong></span>
+              <button id="commit-challan-button" onclick="commitChallanStock()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-5 py-2.5 rounded-lg flex items-center space-x-1.5 shadow transition" disabled>
+                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                <span>Approve matched stock updates</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 6: PRESCRIPTION & INVENTORY TOOLS -->
+    <!-- ============================================================== -->
+    <div id="tab-ai-suite" class="tab-content hidden">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        <!-- Model 1: Prescription Structuring -->
+        <div class="health-card p-5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-blue-700 uppercase tracking-wider">Structured text helper</span>
+            <span class="badge-blue px-2 py-0.5 rounded text-[10px] font-bold">Rule-based</span>
+          </div>
+          <h4 class="font-bold text-sm text-slate-900 mb-1">Prescription Field Extraction</h4>
+          <p class="text-xs text-slate-500 mb-3">Enter one explicit record per line: drug=...; dose=...; frequency=...; duration=...; quantity=...; instructions=... . No doses or quantities are inferred.</p>
+          <textarea id="demo-nlp-text" rows="3" placeholder="drug=Paracetamol; dose=1 tablet; frequency=twice daily; duration=3 days; quantity=6" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 mb-2 focus:ring-2 focus:ring-blue-500"></textarea>
+          <button onclick="testModel1()" class="bg-blue-600 text-white font-bold text-xs py-2 px-4 rounded-lg hover:bg-blue-700 shadow-xs">Parse Explicit Fields</button>
+          <pre id="demo-nlp-result" class="mt-3 p-3 bg-slate-900 text-emerald-400 font-mono text-[11px] rounded-lg overflow-x-auto max-h-44">{ "status": "Ready to test" }</pre>
+        </div>
+
+        <!-- Model 2: Medicine Generic Matcher -->
+        <div class="health-card p-5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-teal-700 uppercase tracking-wider">Inventory alias lookup</span>
+            <span class="badge-teal px-2 py-0.5 rounded text-[10px] font-bold">Exact match</span>
+          </div>
+          <h4 class="font-bold text-sm text-slate-900 mb-1">Configured Medicine Name Lookup</h4>
+          <p class="text-xs text-slate-500 mb-3">Exact generic or brand alias match from backend inventory; this does not assess LASA risk or clinical safety.</p>
+          <input type="text" id="demo-matcher-query" placeholder="Enter an exact inventory name or alias" class="w-full text-xs border border-slate-200 rounded-lg p-2.5 mb-2 focus:ring-2 focus:ring-teal-500">
+          <button onclick="testModel2()" class="bg-teal-600 text-white font-bold text-xs py-2 px-4 rounded-lg hover:bg-teal-700 shadow-xs">Find Inventory Match</button>
+          <pre id="demo-matcher-result" class="mt-3 p-3 bg-slate-900 text-teal-300 font-mono text-[11px] rounded-lg overflow-x-auto max-h-44">{ "status": "Ready to test" }</pre>
+        </div>
+
+        <!-- Model 3: Stored challan records -->
+        <div class="health-card p-5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-amber-700 uppercase tracking-wider">Challan records</span>
+            <span class="badge-amber px-2 py-0.5 rounded text-[10px] font-bold">Backend data</span>
+          </div>
+          <h4 class="font-bold text-sm text-slate-900 mb-1">View stored challans</h4>
+          <p class="text-xs text-slate-500 mb-3">Fetches parsed challan records from the existing API. Image OCR is not provided by this backend.</p>
+          <button onclick="testModel3()" class="bg-amber-600 text-white font-bold text-xs py-2 px-4 rounded-lg hover:bg-amber-700 shadow-xs">Load challans</button>
+          <pre id="demo-ocr-result" class="mt-3 p-3 bg-slate-900 text-amber-300 font-mono text-[11px] rounded-lg overflow-x-auto max-h-44">{ "status": "Ready to test" }</pre>
+        </div>
+
+        <!-- Model 4: Shortage Forecaster -->
+        <div class="health-card p-5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-rose-700 uppercase tracking-wider">Stock threshold check</span>
+            <span class="badge-rose px-2 py-0.5 rounded text-[10px] font-bold">Rule-based</span>
+          </div>
+          <h4 class="font-bold text-sm text-slate-900 mb-1">Current Stock vs. Configured Buffer</h4>
+          <p class="text-xs text-slate-500 mb-3">Compares current stock with each medicine's buffer threshold; it does not forecast consumption or stockout dates.</p>
+          <button onclick="testModel4()" class="bg-rose-600 text-white font-bold text-xs py-2 px-4 rounded-lg hover:bg-rose-700 shadow-xs">Check Stock Thresholds</button>
+          <pre id="demo-shortage-result" class="mt-3 p-3 bg-slate-900 text-rose-300 font-mono text-[11px] rounded-lg overflow-x-auto max-h-44">{ "status": "Ready to test" }</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 7: OPD & COUNT ANALYTICS -->
+    <!-- ============================================================== -->
+    <div id="tab-analytics" class="tab-content hidden">
+      <!-- 4 Top KPI Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="health-card p-4">
+          <span class="text-[11px] text-slate-400 font-bold uppercase">Total OPD Patients Today</span>
+          <div class="text-2xl font-black text-slate-900 mt-1" id="kpi-total-pat">542</div>
+          <span class="text-[10px] text-emerald-600 font-bold">▲ +14% vs yesterday</span>
+        </div>
+        <div class="health-card p-4">
+          <span class="text-[11px] text-slate-400 font-bold uppercase">Prescriptions Signed</span>
+          <div class="text-2xl font-black text-blue-600 mt-1" id="kpi-total-rx">518</div>
+          <span class="text-[10px] text-slate-500">95.6% consultation rate</span>
+        </div>
+        <div class="health-card p-4">
+          <span class="text-[11px] text-slate-400 font-bold uppercase">Medicines Dispensed</span>
+          <div class="text-2xl font-black text-teal-600 mt-1" id="kpi-dispensed">1,840</div>
+          <span class="text-[10px] text-slate-500">Avg 3.5 items / patient</span>
+        </div>
+        <div class="health-card p-4">
+          <span class="text-[11px] text-slate-400 font-bold uppercase">Avg Pharmacy Wait Time</span>
+          <div class="text-2xl font-black text-emerald-600 mt-1">3.2 min</div>
+          <span class="text-[10px] text-emerald-600 font-bold">▼ Down from 45 min manual</span>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div class="health-card p-5">
+          <h4 class="font-bold text-sm text-slate-900 mb-3">Current backend totals</h4>
+          <canvas id="opdSurgeChart" height="180"></canvas>
+        </div>
+        <div class="health-card p-5">
+          <h4 class="font-bold text-sm text-slate-900 mb-3">Current stock by medicine category</h4>
+          <canvas id="medicineCategoryChart" height="180"></canvas>
+        </div>
+      </div>
+
+      <!-- Daily operations report -->
+      <div class="health-card p-5 bg-gradient-to-r from-slate-900 to-navy-900 text-white flex items-center justify-between">
+        <div>
+          <span class="text-teal-400 text-xs font-bold uppercase tracking-wider">Operations summary</span>
+          <h4 class="font-bold text-base mt-0.5 text-white">Daily prescriptions and inventory report</h4>
+          <p class="text-xs text-slate-300">Uses records available in this backend; this is not an official HMIS submission or disease-surveillance report.</p>
+        </div>
+        <button onclick="openHMISModal()" class="bg-teal-500 hover:bg-teal-600 text-slate-900 font-bold text-xs px-4 py-2.5 rounded-lg shadow-md transition">
+          📄 View daily operations report
+        </button>
+      </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 8: PATIENT NOTIFICATION QUEUE -->
+    <!-- ============================================================== -->
+    <div id="tab-patient-app" class="tab-content hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <div class="lg:col-span-5">
+          <div class="health-card p-5 space-y-4">
+            <div>
+              <h3 class="font-black text-sm text-slate-900">Selected patient</h3>
+              <p id="patient-app-name" class="mt-1 text-sm font-semibold text-slate-700">No patient selected</p>
+              <p class="text-xs text-slate-500"><span id="patient-app-id">—</span> · <span id="patient-app-abha">ABHA: —</span></p>
+            </div>
+            <div class="border-t border-slate-100 pt-3">
+              <h4 class="text-xs font-bold text-slate-700 mb-2">Most recent queued notifications</h4>
+              <div id="phone-notif-feed" class="space-y-2">
+                <p class="text-xs text-slate-500">No queued notifications loaded.</p>
+              </div>
+            </div>
+            <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">Queue records are stored on the backend; they are not sent to phones because no delivery provider is configured.</p>
+          </div>
+        </div>
+
+        <!-- Right: Notification Controls & Broadcast Log -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="health-card p-5">
+            <h3 class="font-black text-base text-slate-900 mb-2">Patient notification queue</h3>
+            <p class="text-xs text-slate-500 mb-4">The backend records SMS/WhatsApp notifications in its queue. No external delivery provider is configured, so queued messages are not delivered to phones.</p>
+
+            <div class="grid grid-cols-2 gap-3 mb-4">
+              <button onclick="queuePatientNotification('PICKUP')" class="p-3.5 bg-slate-50 border border-slate-200 hover:bg-teal-50 hover:border-teal-300 rounded-xl text-left transition">
+                <div class="font-bold text-xs text-slate-800">🔔 Queue pickup alert</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Create a notification record for the selected patient</div>
+              </button>
+              <button onclick="queuePatientNotification('DOSAGE')" class="p-3.5 bg-slate-50 border border-slate-200 hover:bg-teal-50 hover:border-teal-300 rounded-xl text-left transition">
+                <div class="font-bold text-xs text-slate-800">💊 Queue dosage guidance</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Create a notification record for the selected patient</div>
+              </button>
+            </div>
+
+            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Recent notification queue:</h4>
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-700 font-bold">
+                  <tr>
+                    <th class="p-2.5">Time</th>
+                    <th class="p-2.5">Channel</th>
+                    <th class="p-2.5">Recipient</th>
+                    <th class="p-2.5">Message Snippet</th>
+                    <th class="p-2.5">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="notif-log-tbody" class="divide-y divide-slate-100">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ============================================================== -->
+  <!-- MODAL 1: REGISTER NEW PATIENT -->
+  <!-- ============================================================== -->
+  <div id="modal-registration" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-2xl max-w-lg max-h-[90vh] overflow-y-auto w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-black text-base text-slate-900 flex items-center space-x-2">
+          <i data-lucide="user-plus" class="w-5 h-5 text-teal-600"></i>
+          <span>Register New Patient & Issue 6-Digit Card</span>
+        </h3>
+        <button onclick="closeRegistrationModal()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">×</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div class="col-span-2">
+          <label class="block font-bold text-slate-700 mb-1">Full Name</label>
+          <input type="text" id="reg-name" placeholder="e.g. Meera Bai" class="w-full border border-slate-200 rounded-lg p-2">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Age</label>
+          <input type="number" id="reg-age" min="1" max="130" required placeholder="Age in years" class="w-full border border-slate-200 rounded-lg p-2">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Gender</label>
+          <select id="reg-gender" required class="w-full border border-slate-200 rounded-lg p-2 bg-white">
+            <option value="" selected disabled>Select gender</option>
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Phone Number</label>
+          <input type="tel" id="reg-phone" required autocomplete="tel" placeholder="Patient phone number" class="w-full border border-slate-200 rounded-lg p-2">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Blood Group</label>
+          <select id="reg-blood" required class="w-full border border-slate-200 rounded-lg p-2 bg-white">
+            <option value="" selected disabled>Select blood group</option>
+            <option value="O+">O+</option>
+            <option value="A+">A+</option>
+            <option value="B+">B+</option>
+            <option value="AB+">AB+</option>
+            <option value="O-">O-</option>
+            <option value="A-">A-</option>
+            <option value="B-">B-</option>
+            <option value="AB-">AB-</option>
+          </select>
+        </div>
+        <div class="col-span-2">
+          <label class="block font-bold text-slate-700 mb-1">Known Allergies</label>
+          <input type="text" id="reg-allergies" placeholder="e.g. Sulfa, Penicillin, None Known" class="w-full border border-slate-200 rounded-lg p-2">
+        </div>
+        <div class="col-span-2">
+          <label class="block font-bold text-slate-700 mb-1">Chronic Conditions</label>
+          <input type="text" id="reg-chronic" placeholder="e.g. Hypertension, Asthma, None" class="w-full border border-slate-200 rounded-lg p-2">
+        </div>
+      </div>
+
+      <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100">
+        <button onclick="closeRegistrationModal()" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold">Cancel</button>
+        <button onclick="submitPatientRegistration()" class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-bold flex items-center space-x-1 shadow">
+          <span>Create Patient & Issue Card</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- MODAL 2: SMART HEALTH CARD (QR) VIEW -->
+  <!-- ============================================================== -->
+  <div id="modal-smart-card" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="font-black text-sm text-slate-900">National Health Smart Card (PHC Edition)</h3>
+        <button onclick="closeSmartCardModal()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">×</button>
+      </div>
+
+      <!-- Card Face -->
+      <div class="bg-gradient-to-br from-slate-900 via-navy-900 to-slate-800 text-white p-5 rounded-2xl text-left border border-teal-500 shadow-xl relative overflow-hidden">
+        <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+          <span class="text-[10px] font-bold text-teal-400">MINISTRY OF HEALTH & FAMILY WELFARE</span>
+          <span class="px-2 py-0.5 bg-teal-800 text-teal-200 text-[10px] font-mono rounded font-bold">13.56 MHz NFC</span>
+        </div>
+
+        <div class="flex items-center space-x-4 my-4">
+          <img id="card-qr-img" src="" alt="QR" class="w-24 h-24 bg-white p-1 rounded-xl shadow-md shrink-0">
+          <div>
+            <div class="text-[10px] text-teal-300 font-mono">6-DIGIT PATIENT ID:</div>
+            <div class="text-2xl font-black text-white font-mono" id="card-modal-id">—</div>
+            <div class="text-sm font-bold text-slate-100 mt-1" id="card-modal-name">—</div>
+            <div class="text-[11px] text-slate-300" id="card-modal-details">No patient selected</div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-700 text-[10px] text-slate-400 flex items-center justify-between">
+          <span id="card-modal-chronic">—</span>
+          <span class="text-rose-400 font-bold" id="card-modal-allergies">Allergy: —</span>
+        </div>
+      </div>
+
+      <div class="flex justify-center space-x-2 pt-2">
+        <button onclick="window.print()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold flex items-center space-x-1.5 shadow">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          <span>Print Physical Card</span>
+        </button>
+        <button onclick="closeSmartCardModal()" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- MODAL 3: PRESCRIPTION SCHEDULE LABEL -->
+  <!-- ============================================================== -->
+  <div id="modal-bilingual-label" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="font-black text-sm text-slate-900">🖨️ Prescription schedule label</h3>
+        <button onclick="closeBilingualLabelModal()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">×</button>
+      </div>
+
+      <div class="p-4 bg-amber-50/50 border border-amber-200 rounded-xl space-y-3 font-sans text-xs" id="bilingual-label-content">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <div class="flex justify-end space-x-2 pt-2">
+        <button onclick="window.print()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold">Print Thermal Label</button>
+        <button onclick="closeBilingualLabelModal()" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- MODAL 4: DAILY OPERATIONS REPORT -->
+  <!-- ============================================================== -->
+  <div id="modal-hmis" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="font-black text-sm text-slate-900">📋 Daily operations report (not an official HMIS filing)</h3>
+        <button onclick="closeHMISModal()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">×</button>
+      </div>
+
+      <pre id="hmis-report-json" class="p-4 bg-slate-900 text-teal-300 font-mono text-[11px] rounded-xl overflow-x-auto"></pre>
+
+      <div class="flex justify-end space-x-2 pt-2">
+        <button onclick="closeHMISModal()" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- MODAL 5: ADD MEDICINE BATCH -->
+  <!-- ============================================================== -->
+  <div id="modal-add-batch" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 class="font-black text-sm text-slate-900">📦 Add New Medicine Stock Batch</h3>
+        <button onclick="closeAddBatchModal()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">×</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div class="col-span-2">
+          <label class="block font-bold text-slate-700 mb-1">Generic name</label>
+          <input type="text" id="batch-generic" required placeholder="Generic name" class="w-full border border-slate-200 rounded-lg p-2">
+        </div>
+        <div><label class="block font-bold text-slate-700 mb-1">Brand names</label><input type="text" id="batch-brand" required class="w-full border border-slate-200 rounded-lg p-2"></div>
+        <div><label class="block font-bold text-slate-700 mb-1">Category</label><input type="text" id="batch-category" required class="w-full border border-slate-200 rounded-lg p-2"></div>
+        <div><label class="block font-bold text-slate-700 mb-1">Dosage form</label><input type="text" id="batch-form" required placeholder="Tablet, capsule, etc." class="w-full border border-slate-200 rounded-lg p-2"></div>
+        <div><label class="block font-bold text-slate-700 mb-1">Strength</label><input type="text" id="batch-strength" required placeholder="e.g. 500 mg" class="w-full border border-slate-200 rounded-lg p-2"></div>
+        <div><label class="block font-bold text-slate-700 mb-1">Batch number</label><input type="text" id="batch-no" required class="w-full border border-slate-200 rounded-lg p-2 font-mono"></div>
+        <div><label class="block font-bold text-slate-700 mb-1">Manufacture date</label><input type="date" id="batch-mfg" required class="w-full border border-slate-200 rounded-lg p-2"></div>
+        <div><label class="block font-bold text-slate-700 mb-1">Expiry date</label><input type="date" id="batch-exp" required class="w-full border border-slate-200 rounded-lg p-2"></div>
+        <div><label class="block font-bold text-slate-700 mb-1">Quantity received</label><input type="number" id="batch-qty" min="1" required class="w-full border border-slate-200 rounded-lg p-2"></div>
+        <div><label class="block font-bold text-slate-700 mb-1">Buffer threshold</label><input type="number" id="batch-buffer" min="0" required class="w-full border border-slate-200 rounded-lg p-2"></div>
+        <div><label class="block font-bold text-slate-700 mb-1">Unit price</label><input type="number" id="batch-price" min="0" step="0.01" required class="w-full border border-slate-200 rounded-lg p-2"></div>
+        <div><label class="block font-bold text-slate-700 mb-1">Rack location</label><input type="text" id="batch-rack" required class="w-full border border-slate-200 rounded-lg p-2"></div>
+      </div>
+
+      <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+        <button onclick="closeAddBatchModal()" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold">Cancel</button>
+        <button onclick="submitNewBatch()" class="px-5 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold shadow">Add to Live Stock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Toast Notification Container -->
+  <div id="backend-setup-modal" class="fixed inset-0 z-[100] hidden bg-slate-950/70 p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="backend-setup-title">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-600 text-xl font-bold text-white">✚</div>
+        <div>
+          <h2 id="backend-setup-title" class="font-black text-slate-900">Connect to MediSync</h2>
+          <p class="text-xs text-slate-500">Use your deployed HTTPS API server.</p>
+        </div>
+      </div>
+      <label for="backend-url-input" class="mb-1 block text-xs font-bold text-slate-700">API server address</label>
+      <input id="backend-url-input" type="url" inputmode="url" autocomplete="url" placeholder="https://health.example.org" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100">
+      <p class="mt-2 text-xs leading-relaxed text-slate-500">The Android app keeps its interface on-device and connects to the existing FastAPI server for patient, prescription, inventory, and reporting data. The server must be reachable over HTTPS.</p>
+      <p id="backend-setup-error" class="mt-3 hidden rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800" role="alert"></p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="backend-cancel-button" onclick="closeBackendSettings()" class="hidden rounded-lg border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="backend-save-button" onclick="saveBackendSettings()" class="rounded-lg bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800">Connect to server</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+  <script src="/static/app.js"></script>
 </body>
 </html>

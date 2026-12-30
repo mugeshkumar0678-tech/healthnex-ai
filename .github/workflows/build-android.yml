@@ -1,45 +1,67 @@
-name: Build Android Debug APK
+name: Build Android APKs
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+  push:
+    paths:
+      - "android_app/**"
+      - "static/**"
+      - "app.py"
+      - "bundle_android_assets.py"
+      - ".github/workflows/build-android.yml"
 
 jobs:
   build:
-    name: Build debug APK
+    name: Build debug and release APKs
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check bundled client syntax
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: |
+          node --check static/app.js
+          node --check static/service-worker.js
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
       - name: Set up Android SDK
-        uses: r0adkll/setup-android@v2
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          api-level: 31
-          build-tools: 31.0.0
+          python-version: "3.12"
 
-      - name: Grant execute permission to gradlew if present
-        run: |
-          if [ -f ./android_app/gradlew ]; then chmod +x ./android_app/gradlew; fi
+      - name: Bundle the web application
+        run: python bundle_android_assets.py
 
-      - name: Build debug APK
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug and release APKs
         working-directory: android_app
         run: |
-          # Try wrapper first; fall back to system gradle if available
-          if [ -f ./gradlew ]; then
-            ./gradlew assembleDebug --no-daemon
-          else
-            gradle assembleDebug --no-daemon
-          fi
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease
 
-      - name: Upload APK artifact
+      - name: Upload installable APKs
         uses: actions/upload-artifact@v4
         with:
-          name: medi-sync-debug-apk
-          path: android_app/app/build/outputs/apk/debug/*.apk
+          name: medisync-android-apks
+          path: |
+            android_app/app/build/outputs/apk/debug/app-debug.apk
+            android_app/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30

@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">MediSync AI</string>
+    <string name="select_file">Choose a file</string>
+    <string name="cannot_open_link">Cannot open this link.</string>
+    <string name="secure_download_required">Downloads require a secure HTTPS connection.</string>
+    <string name="download_description">MediSync AI file download</string>
+    <string name="download_started">Download started. Check your Downloads folder.</string>
+    <string name="download_permission_denied">Storage permission is required to save this download.</string>
 </resources>
