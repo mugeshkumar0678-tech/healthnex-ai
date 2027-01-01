@@ -37,6 +37,12 @@ APK outputs:
 
 The release variant is signed with Android's standard debug key so it can be installed for testing. It is not signed with a private distribution key and must be re-signed with the publisher's protected key before Play Store or production distribution. The `Build Android APKs` GitHub Actions workflow builds both variants and uploads them as the `medisync-android-apks` artifact.
 
+## Public web demo deployment
+
+The root `render.yaml` defines a free Render web service for this repository's current feature branch. In Render, create a new Blueprint from this repository and select the `mugeshkumar0678-tech-give-to-web-page` branch. The service installs `requirements.txt`, serves the frontend and API from the same HTTPS origin, and uses an ephemeral SQLite path; the free service may sleep and demo records can be lost when it restarts or redeploys.
+
+This deployment is a public demo, not a patient-data service. The API has no staff authentication or authorization. Do not enter real patient information or expose real records.
+
 ## Existing capabilities
 
 The packaged web client calls the repository's existing FastAPI endpoints. NFC tag IDs are passed to patient lookup rather than mapped to a fixed demo patient. The backend lookup accepts the same RFID UID with or without common hyphen/colon separators.

@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: medisync-ai-demo
+    runtime: python
+    plan: free
+    branch: mugeshkumar0678-tech-give-to-web-page
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/analytics
+    envVars:
+      - key: MEDISYNC_DB_PATH
+        value: /tmp/healthcare_system.db

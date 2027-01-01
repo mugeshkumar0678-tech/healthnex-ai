@@ -18,6 +18,16 @@ body {
   color: var(--text-main);
 }
 
+.public-demo-warning {
+  padding: 0.55rem 1rem;
+  background: #fffbeb;
+  border-bottom: 1px solid #fcd34d;
+  color: #92400e;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
 .mono {
   font-family: 'JetBrains Mono', monospace;
 }
